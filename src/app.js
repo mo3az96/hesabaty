@@ -695,8 +695,9 @@ function renderCalc() {
   renderCalc(); renderGold();
 }));
 async function savePrices(usd, gold24, debts) {
-  const calls = [run('setRange', "'الإعدادات'!B2:B3", [[usd], [gold24]]), run('setRange', "'الإعدادات'!B8", [[today()]])];
-  if (debts !== undefined) calls.push(run('setRange', "'الزكاة'!B9", [[debts]]));
+  // سعر الدولار في B2 بقى معادلة GOOGLEFINANCE، فبنحفظ الدهب بس عشان منمسحش المعادلة
+  const calls = [run('setRange', "'الإعدادات'!B3", [[gold24]]), run('setRange', "'الإعدادات'!B8", [[today()]])];
+  // B9 في الزكاة بقى معادلة من قايمة الديون
   await Promise.all(calls);
   S.settings.usd = usd; S.settings.gold24 = gold24; S.settings.updated = today();
   S.zakat = await readZakat();
