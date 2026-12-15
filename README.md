@@ -19,16 +19,31 @@ pnpm dev   # http://localhost:5173/hesabaty/
 أي push على `main` بيبني المشروع وينشره لوحده (`.github/workflows/deploy.yml`).
 من إعدادات الـ repo: **Settings → Pages → Source: GitHub Actions**.
 
+## الأوامر
+
+```bash
+pnpm dev         # تشغيل محلي
+pnpm test        # التستات (Vitest، على نسخة مزيفة من Google APIs)
+pnpm typecheck   # TypeScript
+pnpm build       # typecheck + build
+```
+
+الـ CI بيشغّل typecheck والتستات قبل أي نشر، فلو حاجة اتكسرت مش هتتنشر.
+
 ## الملفات
 
 | الملف | الوظيفة |
 |---|---|
-| `src/config.js` | الـ OAuth Client ID ورقم الشيت (مش أسرار) |
-| `src/auth.js` | تسجيل الدخول بـ Google Identity Services |
-| `src/api.js` | القراية والكتابة في الشيت والصور على Drive |
-| `src/app.js` | منطق الأبلكيشن والواجهة |
-| `src/styles.css` | التصميم |
-| `public/sw.js` | Service worker (فتح سريع ومن غير نت) |
+| `src/lib/config.ts` | الـ OAuth Client ID ورقم الشيت (مش أسرار) |
+| `src/lib/auth.ts` | تسجيل الدخول بـ Google Identity Services |
+| `src/lib/api.ts` | القراية والكتابة في الشيت، الصور، والنسخ الاحتياطي على Drive |
+| `src/lib/queue.ts` | طابور الكتابة لما مفيش نت |
+| `src/lib/sheets.ts` | أسماء التابات وتحويل الصفوف لـ objects |
+| `src/lib/calc.ts` | الحسابات (صافي الثروة، الأسابيع، الديون، الجمعيات...) |
+| `src/store.tsx` | الحالة العامة، الكاش، المزامنة، النسخ الاحتياطي الأسبوعي |
+| `src/tabs/*` | التابات الستة |
+| `src/sheets/*` | النوافذ اللي بتطلع من تحت (تعديل وإضافة) |
+| `tests/*` | التستات + `fakeGoogle.ts` (Sheets و Drive مزيفين في الذاكرة) |
 
 ## الأمان
 

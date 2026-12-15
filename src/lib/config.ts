@@ -5,5 +5,5 @@ export const SPREADSHEET_ID = '12_RlWDjZ7VbPf4w7a5bKiHFP6xTYeLEsY5Xke-IIt5I';
 
 export const SCOPES = [
   'https://www.googleapis.com/auth/spreadsheets', // قراية وكتابة الشيت
-  'https://www.googleapis.com/auth/drive.file'    // الصور اللي الأبلكيشن نفسه بيرفعها بس
+  'https://www.googleapis.com/auth/drive.file'    // الملفات اللي الأبلكيشن نفسه بيعملها بس (الصور والنسخ الاحتياطية)
 ].join(' ');
