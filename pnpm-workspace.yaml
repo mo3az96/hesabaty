@@ -1,0 +1,3 @@
+# esbuild (اللي Vite بيستخدمه) محتاج يشغّل build script وقت التثبيت
+allowBuilds:
+  esbuild: true

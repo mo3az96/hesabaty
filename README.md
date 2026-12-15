@@ -8,8 +8,8 @@
 ## التشغيل محلياً
 
 ```bash
-npm install
-npm run dev   # http://localhost:5173/hesabaty/
+pnpm install
+pnpm dev   # http://localhost:5173/hesabaty/
 ```
 
 لازم يكون `http://localhost:5173` مضاف في **Authorized JavaScript origins** في الـ OAuth client.
