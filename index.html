@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F766E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="حساباتي">
+<title>حساباتي</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://accounts.google.com/gsi/client" async></script>
+</head>
+<body>
+<div class="loader" id="loader"><div style="text-align:center"><div class="spin" style="margin:0 auto 12px"></div><div class="muted">بنجهّز حساباتك...</div></div></div>
+
+<div class="app">
+  <header class="top">
+    <div><h1 id="pageTitle">إضافة</h1><div class="sub" id="pageSub"></div></div>
+    <button class="iconbtn" id="refreshBtn" title="تحديث" aria-label="تحديث"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
+  </header>
+
+  <!-- ===== 1) إضافة ===== -->
+  <section class="tab on" id="tab-add">
+    <div class="card" id="monthCard">
+      <h2>الشهر ده <small id="curMonthName"></small></h2>
+      <div class="sum">
+        <div><span>دخل</span><b class="c-in" id="mIn">0</b></div>
+        <div><span>مصروف</span><b class="c-ex" id="mEx">0</b></div>
+        <div><span>الباقي</span><b class="c-p" id="mNet">0</b></div>
+      </div>
+    </div>
+
+    <div class="seg big" id="addMode">
+      <button class="on" data-v="tx">💸 حركة فلوس</button>
+      <button data-v="sav">🏦 مدخرات</button>
+      <button data-v="house">🏠 البيت</button>
+    </div>
+
+    <!-- حركة -->
+    <div id="modeTx">
+      <div class="card">
+        <div class="seg type" id="txType">
+          <button class="on" data-v="مصروف">مصروف</button>
+          <button data-v="دخل">دخل</button>
+        </div>
+        <div class="f">
+          <label>البيان</label>
+          <input class="in" id="txDesc" placeholder="مثلاً: بنزين، مرتب، سوبر ماركت" autocomplete="off">
+          <div class="ac" id="txDescAc"></div>
+        </div>
+        <div class="f">
+          <label>المبلغ (ج.م)</label>
+          <input class="in amount" id="txAmount" inputmode="decimal" placeholder="0">
+        </div>
+        <div class="f">
+          <label>لصالح مين <span class="opt">(اختياري)</span></label>
+          <div class="chips" id="txPeople"></div>
+        </div>
+        <details>
+          <summary>+ التاريخ والملاحظات</summary>
+          <div class="f"><label>التاريخ</label><input class="in" type="date" id="txDate"></div>
+          <div class="f"><label>ملاحظات</label><input class="in" id="txNotes" placeholder="اختياري"></div>
+        </details>
+        <button class="btn ex" id="txSave">سجّل المصروف</button>
+      </div>
+      <div class="card">
+        <h2><span>ثوابت الشهر</span><button class="link" id="fixedEditBtn">تعديل</button></h2>
+        <div class="muted" id="fixedInfo"></div>
+        <div class="progress"><i id="fixedBar" style="width:0"></i></div>
+        <div id="fixedList"></div>
+      </div>
+    </div>
+
+    <!-- مدخرات -->
+    <div id="modeSav" class="hidden">
+      <div class="card">
+        <div class="f">
+          <label>نوع المدخرات</label>
+          <div class="seg" id="savType">
+            <button class="on" data-v="جنيه">جنيه</button>
+            <button data-v="دولار">دولار</button>
+            <button data-v="دهب">دهب</button>
+          </div>
+        </div>
+        <div class="seg type" id="savAction">
+          <button class="on" data-v="إضافة">إضافة</button>
+          <button data-v="سحب">سحب</button>
+        </div>
+        <div class="f" id="savQtyF">
+          <label id="savQtyLbl">المبلغ (ج.م)</label>
+          <input class="in amount" id="savQty" inputmode="decimal" placeholder="0">
+        </div>
+        <div class="f hidden" id="savGoldF">
+          <label>القطع <span class="opt">(الوزن بالجرام · العيار · الوصف)</span></label>
+          <div id="savPieces"></div>
+          <button class="link" id="savAddPiece">+ قطعة تانية</button>
+          <div class="f" id="savCostF" style="margin-top:8px">
+            <label>سعر الشراء الإجمالي (ج.م)</label>
+            <input class="in amount" id="savCost" inputmode="decimal" placeholder="0">
+            <div class="muted" id="savCostHint" style="margin-top:4px"></div>
+          </div>
+        </div>
+        <div class="f">
+          <label>مكانها حالياً</label>
+          <input class="in" id="savPlace" placeholder="مثلاً: البنك الأهلي، الخزنة، البيت" autocomplete="off">
+          <div class="ac" id="savPlaceAc"></div>
+        </div>
+        <div class="f" id="savDescF">
+          <label>الوصف <span class="opt">(اختياري)</span></label>
+          <input class="in" id="savDesc" placeholder="مثلاً: شهادة 3 سنين">
+        </div>
+        <div class="f">
+          <label>صورة <span class="opt">(اختياري)</span></label>
+          <div class="photo-pick">
+            <label for="savPhoto">📷 صوّر أو اختار صورة</label>
+            <input type="file" id="savPhoto" accept="image/*">
+            <img id="savPhotoPrev" alt="">
+          </div>
+        </div>
+        <details>
+          <summary>+ التاريخ والملاحظات</summary>
+          <div class="f"><label>التاريخ</label><input class="in" type="date" id="savDate"></div>
+          <div class="f"><label>ملاحظات</label><input class="in" id="savNotes" placeholder="اختياري"></div>
+        </details>
+        <button class="btn" id="savSave">احفظ في المدخرات</button>
+      </div>
+    </div>
+
+    <!-- البيت -->
+    <div id="modeHouse" class="hidden">
+      <div class="card week-card" id="weekCard">
+        <div class="wnav"><button id="wkNext">‹</button><b id="wkLbl"></b><button id="wkPrev">›</button></div>
+        <div class="muted">فاضل من ميزانية الأسبوع</div>
+        <div class="big" id="wkLeft">0</div>
+        <div class="progress" style="margin-top:8px"><i id="wkBar" style="width:0"></i></div>
+        <div class="mini">
+          <div><span>الميزانية</span><b id="wkBudget">0</b></div>
+          <div><span>اتصرف</span><b id="wkSpent">0</b></div>
+          <div><span>رصيد الصندوق</span><b id="fundBal">0</b></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>مصروف للبيت</h2>
+        <div class="f">
+          <label>البيان</label>
+          <input class="in" id="hDesc" placeholder="مثلاً: خضار، فراخ، منظفات" autocomplete="off">
+          <div class="ac" id="hDescAc"></div>
+        </div>
+        <div class="f"><label>المبلغ (ج.م)</label><input class="in amount" id="hAmount" inputmode="decimal" placeholder="0"></div>
+        <div class="f"><label>لصالح مين <span class="opt">(اختياري)</span></label><div class="chips" id="hPeople"></div></div>
+        <details>
+          <summary>+ التاريخ والملاحظات</summary>
+          <div class="f"><label>التاريخ</label><input class="in" type="date" id="hDate"></div>
+          <div class="f"><label>ملاحظات</label><input class="in" id="hNotes" placeholder="اختياري"></div>
+        </details>
+        <button class="btn home" id="hSave">سجّل مصروف البيت</button>
+      </div>
+      <div class="card"><h2><span>مصاريف الأسبوع</span><small id="wkCount"></small></h2><div class="list" id="wkList"></div></div>
+      <div class="card">
+        <h2><span>مساهمات <span id="ctMonth"></span></span><button class="link" id="ctEditBtn">تعديل</button></h2>
+        <div class="muted" id="ctInfo"></div>
+        <div class="progress"><i id="ctBar" style="width:0"></i></div>
+        <div id="ctList"></div>
+      </div>
+      <div class="card">
+        <h2>بداية الأسبوع</h2>
+        <div class="muted" id="wkAnchorInfo" style="margin-bottom:10px"></div>
+        <button class="btn ghost" id="wkAnchorBtn">غيّر يوم بداية الأسبوع</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 2) بحث ===== -->
+  <section class="tab" id="tab-search">
+    <div class="card">
+      <div class="seg" id="qScope"><button class="on" data-v="tx">حركاتي</button><button data-v="house">مصاريف البيت</button></div>
+      <div class="f"><label>دوّر بالبيان أو الملاحظات</label><input class="in" id="qText" placeholder="اكتب أي كلمة..." autocomplete="off"></div>
+      <div class="grid2">
+        <div class="f"><label>من تاريخ</label><input class="in" type="date" id="qFrom"></div>
+        <div class="f"><label>إلى تاريخ</label><input class="in" type="date" id="qTo"></div>
+      </div>
+      <div class="grid2">
+        <div class="f"><label>مبلغ من</label><input class="in" inputmode="decimal" id="qMin" placeholder="0"></div>
+        <div class="f"><label>مبلغ إلى</label><input class="in" inputmode="decimal" id="qMax" placeholder="∞"></div>
+      </div>
+      <div class="grid2">
+        <div class="f"><label>النوع</label><select class="in" id="qType"></select></div>
+        <div class="f"><label>لصالح</label><select class="in" id="qPerson"></select></div>
+      </div>
+      <button class="link" id="qClear">مسح البحث</button>
+    </div>
+    <div class="card">
+      <h2><span>النتائج</span><small id="qCount"></small></h2>
+      <div class="sum" id="qSum" style="margin-bottom:6px"></div>
+      <div class="list" id="qList"></div>
+    </div>
+  </section>
+
+  <!-- ===== 3) السجل ===== -->
+  <section class="tab" id="tab-db">
+    <div class="mnav"><button id="dbNext">‹</button><b id="dbMonthLbl"></b><button id="dbPrev">›</button></div>
+    <div class="card"><div class="sum" id="dbSum"></div></div>
+    <div class="seg big" id="dbFilter">
+      <button class="on" data-v="">الكل</button><button data-v="مصروف">مصروف</button><button data-v="دخل">دخل</button><button data-v="ثابت">ثوابت</button><button data-v="house">البيت</button>
+    </div>
+    <div class="card"><div id="dbList"></div></div>
+  </section>
+
+  <!-- ===== 4) المدخرات ===== -->
+  <section class="tab" id="tab-sav">
+    <div class="card total-card">
+      <div class="muted">إجمالي اللي بتملكه</div>
+      <div class="big" id="nwTotal">0</div>
+      <div class="muted" id="nwNote"></div>
+      <div class="calc-in">
+        <div><label>سعر الدولار</label><input class="in" id="nwUsd" inputmode="decimal" placeholder="0"></div>
+        <div><label>جرام دهب عيار 24</label><input class="in" id="nwGold" inputmode="decimal" placeholder="0"></div>
+      </div>
+      <div class="muted" id="nwGold21" style="margin-top:6px;font-size:12px"></div>
+      <div class="calc-break" id="nwBreak"></div>
+      <button class="btn ghost" id="nwSave" style="margin-top:12px">احفظ الأسعار دي</button>
+    </div>
+    <div class="row" style="margin-bottom:14px">
+      <button class="btn" id="goAddSav">+ حركة مدخرات</button>
+      <button class="btn ghost" id="addAssetBtn">+ أرض / بيزنس / سلفة</button>
+    </div>
+    <div class="card"><h2>مشتريات الدهب</h2><div id="goldList"></div></div>
+    <div class="card"><h2>حسب المكان</h2><div id="savByPlace"></div></div>
+    <div class="card"><h2>الأرض والبيزنس</h2><div id="assetList"></div></div>
+    <div class="card"><h2>سلف ليك عند الناس</h2><div id="loanList"></div></div>
+    <div class="card"><h2>سجل المدخرات</h2><div class="list" id="savList"></div></div>
+  </section>
+
+  <!-- ===== 5) الزكاة ===== -->
+  <section class="tab" id="tab-zakat">
+    <div class="card" style="text-align:center">
+      <div class="muted">النهارده</div>
+      <div style="font-size:20px;font-weight:800" id="hijriToday"></div>
+      <div class="muted" id="ramadanInfo" style="margin-top:6px"></div>
+    </div>
+    <div class="card zk-result" id="zkResult"></div>
+    <div class="card">
+      <h2>الأسعار <small id="pricesUpdated"></small></h2>
+      <div class="grid2">
+        <div class="f"><label>سعر الدولار (ج.م)</label><input class="in" inputmode="decimal" id="pUsd"></div>
+        <div class="f"><label>جرام دهب عيار 24</label><input class="in" inputmode="decimal" id="pGold"></div>
+      </div>
+      <div class="f"><label>ديون عليك (تتخصم من الوعاء)</label><input class="in" inputmode="decimal" id="pDebts" placeholder="0"></div>
+      <button class="btn" id="pSave">احسب الزكاة</button>
+    </div>
+    <div class="card"><h2>تفاصيل الحساب</h2><div id="zkBreak"></div></div>
+    <div class="card">
+      <h2><span>سجل إخراج الزكاة</span><button class="link" id="zkLogBtn">+ سجّل</button></h2>
+      <div class="list" id="zkLog"></div>
+    </div>
+    <div class="note">الزكاة بتجب لو الوعاء فضل فوق النصاب (85 جرام دهب عيار 24) سنة هجرية كاملة، والنسبة ربع العشر (2.5%). الأرض اللي مش ناوي تبيعها كتجارة مالهاش زكاة، والبيزنس زكاته على حصتك من البضاعة والكاش والفلوس اللي ليك عند الناس، مش على المعدات والمكان. السلف اللي متوقع ترجعلك بتدخل في الوعاء. القيمة اللي بتدخل الحساب لكل أصل هي خانة "الخاضع للزكاة"، ولو في حالة مش واضحة اسأل حد متخصص.</div>
+    <button class="link" id="logoutBtn" style="display:block;margin:18px auto 0;color:var(--mu)">تسجيل الخروج</button>
+  </section>
+
+  <!-- ===== 6) التقارير ===== -->
+  <section class="tab" id="tab-rep">
+    <div class="mnav"><button id="repNext">‹</button><b id="repMonthLbl"></b><button id="repPrev">›</button></div>
+    <div class="grid2" id="repStats" style="margin-bottom:14px"></div>
+    <div class="card"><h2>آخر 6 شهور</h2><div class="bars" id="repBars"></div>
+      <div class="legend"><span><i style="background:var(--in)"></i>دخل</span><span><i style="background:var(--ex)"></i>مصروف</span></div></div>
+    <div class="card"><h2>الثوابت والمصروف العادي</h2><div id="repSplit"></div></div>
+    <div class="card"><h2>المصروف حسب الشخص</h2><div id="repPeople"></div></div>
+    <div class="card"><h2>أكبر البنود</h2><div id="repTop"></div></div>
+    <div class="card"><h2>مصاريف البيت في الشهر ده</h2><div id="repHouse"></div></div>
+    <div class="card">
+      <h2><span>ممتلكاتك على مدار السنين</span></h2>
+      <div id="repYears"></div>
+      <button class="btn ghost" id="snapBtn" style="margin-top:12px"></button>
+    </div>
+  </section>
+</div>
+
+<nav class="bottom"><div class="wrap" id="nav">
+  <button class="on" data-tab="add"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></span>إضافة</button>
+  <button data-tab="search"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>بحث</button>
+  <button data-tab="db"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg></span>السجل</button>
+  <button data-tab="sav"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18M12 3l9 5H3z"/></svg></span>المدخرات</button>
+  <button data-tab="zakat"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></span>الزكاة</button>
+  <button data-tab="rep"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>التقارير</button>
+</div></nav>
+
+<div class="ov" id="ov"></div>
+<div class="sheet" id="sheet"><div class="grab"></div><div id="sheetBody"></div></div>
+<div class="toast" id="toast"></div>
+
+<div class="login" id="login" hidden>
+  <div class="box">
+    <div class="logo">₤</div>
+    <h2>حساباتي</h2>
+    <p>سجّل دخول بحساب Google اللي فيه شيت الحسابات</p>
+    <button class="gbtn" id="loginBtn" type="button"><svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>دخول بحساب Google</button>
+    <div class="err" id="loginErr"></div>
+  </div>
+</div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
