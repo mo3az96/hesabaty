@@ -39,8 +39,14 @@
 ## Daily entry
 - The server writes the sentence shown before a transfer (`Explain`), from the same rules that save it, so the two cannot disagree.
 - A category given to a description once is suggested from then on, even if a later entry was saved without one.
-- A suggested description brings back its category, its person and one of my own wallets (for the household, one of its wallets). It
-  never brings back a person as the payer, nor my wallet for a household item: both would record a debt nobody chose.
+- An expense is not asked where it comes from: mine leaves the wallet, the household's leaves the week's wallet. Money is moved there
+  first. Two exceptions are under the details, are named above the save button, and are off again after each save: someone paid it for me
+  (I owe them), and I paid a household item from my own wallet (a loan to the fund). Fixed items leave the wallet too; the account stored
+  with an old one is ignored. The server still accepts any wallet, for old operations and those waiting on a phone.
+- Editing an operation paid from another account keeps that account and shows its name.
+- A suggested description brings back its category and its person, never who paid or where from.
+- When the everyday wallet is short, the warning also offers to bring the missing amount from its drawer. It opens the ordinary transfer,
+  filled in; nothing moves until I save it. What was typed waits in the page's history entry and is there on return.
 - After a new entry is saved the form starts over: today, the usual wallet, details closed. A date other than today is written above the
   save button.
 - Description, category and person are matched after folding Arabic letters (hamza, taa marbuta, yaa) in search and suggestions.

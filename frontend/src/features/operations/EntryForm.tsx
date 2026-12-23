@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 import { AmountInput } from '@/components/AmountInput';
+import { Check } from '@/components/Check';
 import { Chip, Segmented } from '@/components/Choice';
 import { Field } from '@/components/Field';
 import { Button } from '@/components/ui/button';
@@ -19,7 +20,28 @@ import type { Account, Bootstrap, EntryType, KnownDescription, Operation } from 
 import { saveOrQueue, useUndo } from '@/lib/offline/save';
 import { newUuid } from '@/lib/uuid';
 
+import { PaidFrom } from './PaidFrom';
+import { useTopUp } from './topUp';
+
 const SUGGESTIONS = 5;
+
+const notice =
+  'mb-2 rounded-lg border border-warning/40 bg-background px-3 py-2 text-center text-sm font-bold text-warning';
+
+/** What was typed, kept while I move money into the wallet. */
+interface Draft {
+  type: EntryType;
+  uuid: string;
+  amount: string;
+  description: string;
+  category_id: number | null;
+  account_id: number | null;
+  person_id: number | null;
+  date: string;
+  note: string;
+  rate: string;
+  more: boolean;
+}
 
 function defaultAccount(accounts: Account[], type: EntryType): number | null {
   const key = { expense: 'pocket', house_expense: 'house_week', income: 'drawer' }[type];
@@ -37,7 +59,7 @@ export function EntryForm({
 }: {
   data: Bootstrap;
   kind: EntryType;
-  /** Who or what pays, instead of the usual wallet. */
+  /** Someone who paid it for me. */
   account?: number;
   editing?: Operation;
   onSaved?: () => void;
@@ -47,39 +69,51 @@ export function EntryForm({
   const client = useQueryClient();
   const undo = useUndo();
   const amountRef = useRef<HTMLInputElement>(null);
-  const startAccount = (of: EntryType) =>
-    (of === kind ? startWith : undefined) ?? defaultAccount(data.accounts, of);
-  const [type, setType] = useState<EntryType>((editing?.type as EntryType | undefined) ?? kind);
-  const [uuid, setUuid] = useState(newUuid);
-  const [amount, setAmount] = useState(formatPlain(editing?.input.amount));
-  const [description, setDescription] = useState(editing?.description ?? '');
-  const [picked, setPicked] = useState(!!editing);
-  const [categoryId, setCategoryId] = useState(editing?.category_id ?? null);
-  const [accountId, setAccountId] = useState(editing?.input.account_id ?? startAccount(type));
-  const [personId, setPersonId] = useState(editing?.person_id ?? null);
-  const [date, setDate] = useState(editing?.date ?? today());
-  const [note, setNote] = useState(editing?.note ?? '');
-  const [rate, setRate] = useState(formatPlain(editing?.input.rate));
-  const [more, setMore] = useState(
-    !!editing && !!(editing.note || editing.person_id || editing.date !== today()),
+  const { draft, instead, forget } = useTopUp<Draft>(data.accounts);
+  const find = (id: number | null | undefined) => data.accounts.find((a) => a.id === id);
+  const [type, setType] = useState<EntryType>(
+    draft?.type ?? (editing?.type as EntryType | undefined) ?? kind,
   );
+  const [uuid, setUuid] = useState(() => draft?.uuid ?? newUuid());
+  const [amount, setAmount] = useState(draft?.amount ?? formatPlain(editing?.input.amount));
+  const [description, setDescription] = useState(draft?.description ?? editing?.description ?? '');
+  const [picked, setPicked] = useState(!!(draft ?? editing));
+  const [categoryId, setCategoryId] = useState((draft ?? editing)?.category_id ?? null);
+  const payer = kind === 'expense' && find(startWith)?.kind === 'person' ? startWith : undefined;
+  const [accountId, setAccountId] = useState(
+    draft?.account_id ?? editing?.input.account_id ?? payer ?? defaultAccount(data.accounts, type),
+  );
+  const [personId, setPersonId] = useState((draft ?? editing)?.person_id ?? null);
+  const [date, setDate] = useState((draft ?? editing)?.date ?? today());
+  const [note, setNote] = useState((draft ?? editing)?.note ?? '');
+  const [rate, setRate] = useState(draft?.rate ?? formatPlain(editing?.input.rate));
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [busy, setBusy] = useState(false);
 
-  const account = data.accounts.find((a) => a.id === accountId);
+  const account = find(accountId);
+  // The two ways an expense does not come out of its usual wallet.
+  const isException = (type: EntryType, account?: Account) =>
+    type === 'expense'
+      ? account?.kind === 'person'
+      : type === 'house_expense' && !!account && account.kind !== 'house';
+  const exception = isException(type, account);
+  const [more, setMore] = useState(
+    draft?.more ??
+      (!!editing &&
+        (exception || !!(editing.note || editing.person_id || editing.date !== today()))),
+  );
+  // An old operation may have been paid from somewhere else, and stays there.
+  const old = editing?.type === type ? find(editing.input.account_id) : undefined;
+  const usual = old && !isException(type, old) ? old.id : defaultAccount(data.accounts, type);
+  const ownWallet =
+    old && isException(type, old) ? old.id : defaultAccount(data.accounts, 'expense');
   const direction = type === 'income' ? 'income' : 'expense';
   const categories = data.categories.filter(
     (c) => c.direction === direction && (!c.archived || c.id === categoryId),
   );
   const wallets = data.accounts.filter(
-    (a) =>
-      (!a.archived || a.id === accountId) &&
-      (a.kind === 'wallet' ||
-        a.kind === 'savings' ||
-        (type === 'house_expense' && a.kind === 'house')),
+    (a) => (!a.archived || a.id === accountId) && (a.kind === 'wallet' || a.kind === 'savings'),
   );
-  if (type === 'house_expense')
-    wallets.sort((a, b) => Number(b.kind === 'house') - Number(a.kind === 'house'));
   const payers =
     type === 'expense'
       ? data.accounts.filter((a) => a.kind === 'person' && (!a.archived || a.id === accountId))
@@ -102,19 +136,20 @@ export function EntryForm({
 
   const changeType = (next: EntryType) => {
     setType(next);
-    setAccountId(defaultAccount(data.accounts, next));
+    setAccountId(
+      editing?.type === next
+        ? (editing.input.account_id ?? null)
+        : defaultAccount(data.accounts, next),
+    );
     setErrors({});
   };
 
+  /** What it is and who it is for. Never who pays, nor where from. */
   const pick = (choice: KnownDescription) => {
     setDescription(choice.description);
     setPicked(true);
     setCategoryId(choice.category_id);
     setPersonId(choice.person_id);
-    // Never who pays: a person would become a debt, and my own wallet a loan to the household.
-    const kinds = type === 'house_expense' ? ['house'] : ['wallet', 'savings'];
-    if (wallets.some((a) => a.id === choice.account_id && !a.archived && kinds.includes(a.kind)))
-      setAccountId(choice.account_id);
   };
 
   // A description typed in full brings back its category too, unless one was chosen by hand.
@@ -137,9 +172,15 @@ export function EntryForm({
         rate: account?.currency === 'USD' ? finished(rate) || null : null,
       };
       if (onSend) return await onSend(input);
+      const topUp = instead({
+        ...{ type, uuid, amount, description, date, note, rate, more },
+        category_id: categoryId,
+        account_id: accountId,
+        person_id: personId,
+      });
       const saved = editing
-        ? await saveOperation(input, editing).then((operation) => operation && { operation })
-        : await saveOrQueue(input);
+        ? await saveOperation(input, editing, topUp).then((operation) => operation && { operation })
+        : await saveOrQueue(input, topUp);
       if (!saved) return;
       void refresh(client);
       if (editing) {
@@ -154,9 +195,10 @@ export function EntryForm({
         setNote('');
         // The next one is about today again, from the usual wallet.
         setDate(today());
-        setAccountId(startAccount(type));
+        setAccountId(defaultAccount(data.accounts, type));
         setRate('');
         setMore(false);
+        forget();
         amountRef.current?.focus();
         const what = `${input.description} ${formatAmount(input.amount)}`;
         toast.success('queued' in saved ? ar.outbox.kept : `${ar.common.saved}: ${what}`, {
@@ -242,41 +284,23 @@ export function EntryForm({
         )}
       </Field>
 
-      <fieldset>
-        <legend className="mb-1.5 text-sm font-bold">
-          {type === 'income' ? ar.entry.toAccount : ar.entry.account}
-        </legend>
-        <div className="flex flex-wrap gap-2">
-          {wallets.map((a) => (
-            <Chip key={a.id} selected={a.id === accountId} onClick={() => setAccountId(a.id)}>
-              {a.name}
-            </Chip>
-          ))}
-        </div>
-        {payers.length > 0 && (
-          <select
-            aria-label={ar.entry.paidForMe}
-            className={`${selectClass} mt-2`}
-            value={payers.some((a) => a.id === accountId) ? String(accountId) : ''}
-            onChange={(event) =>
-              setAccountId(Number(event.target.value) || defaultAccount(data.accounts, type))
-            }
-          >
-            <option value="">{ar.entry.paidForMe}...</option>
-            {payers.map((a) => (
-              <option key={a.id} value={a.id}>
+      {type === 'income' ? (
+        <fieldset>
+          <legend className="mb-1.5 text-sm font-bold">{ar.entry.toAccount}</legend>
+          <div className="flex flex-wrap gap-2">
+            {wallets.map((a) => (
+              <Chip key={a.id} selected={a.id === accountId} onClick={() => setAccountId(a.id)}>
                 {a.name}
-              </option>
+              </Chip>
             ))}
-          </select>
-        )}
-        {type === 'house_expense' && account && account.kind !== 'house' && (
-          <p className="mt-2 text-sm font-semibold text-warning">{ar.entry.ownMoneyForHouse}</p>
-        )}
-        {errors.account_id && (
-          <p className="mt-1 text-sm font-semibold text-destructive">{errors.account_id[0]}</p>
-        )}
-      </fieldset>
+          </div>
+        </fieldset>
+      ) : (
+        account && account.kind !== 'person' && <PaidFrom account={account} />
+      )}
+      {errors.account_id && (
+        <p className="text-sm font-semibold text-destructive">{errors.account_id[0]}</p>
+      )}
 
       {account?.currency === 'USD' && (
         <Field id="rate" label={ar.entry.rate} error={errors.rate?.[0]}>
@@ -309,6 +333,30 @@ export function EntryForm({
 
       {more ? (
         <div className="space-y-4">
+          {payers.length > 0 && (
+            <Field id="payer" label={ar.entry.paidForMe}>
+              <select
+                id="payer"
+                className={selectClass}
+                value={exception ? String(accountId) : ''}
+                onChange={(event) => setAccountId(Number(event.target.value) || usual)}
+              >
+                <option value="">{ar.common.none}</option>
+                {payers.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
+          {type === 'house_expense' && (
+            <Check
+              label={ar.entry.ownMoney}
+              checked={exception}
+              onChange={(own) => setAccountId(own ? ownWallet : usual)}
+            />
+          )}
           <Field id="date" label={ar.entry.date} error={errors.date?.[0]}>
             <Input
               id="date"
@@ -353,8 +401,13 @@ export function EntryForm({
       )}
 
       <div className="sticky bottom-[var(--bottom-nav)] z-10 -mx-4 bg-background px-4 pb-6 pt-2 md:bottom-0 md:mx-0 md:px-0">
+        {exception && account && (
+          <p className={notice}>
+            {type === 'expense' ? ar.entry.paidBy(account.name) : ar.entry.ownMoneyForHouse}
+          </p>
+        )}
         {!editing && date !== today() && (
-          <p className="mb-2 rounded-lg border border-warning/40 bg-background px-3 py-2 text-center text-sm font-bold text-warning">
+          <p className={notice}>
             {ar.entry.onDate} {fullDate(date)}
           </p>
         )}

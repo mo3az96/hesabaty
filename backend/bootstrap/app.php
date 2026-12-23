@@ -30,7 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // All are 409: `kind` tells which question to ask the user, or that their copy is outdated.
         $exceptions->dontReport([NegativeBalance::class, SecondSalary::class, StaleOperation::class]);
         $exceptions->render(fn (SecondSalary $e) => response()->json(['message' => $e->getMessage(), 'warnings' => $e->warnings, 'kind' => 'second_salary'], 409));
-        $exceptions->render(fn (NegativeBalance $e) => response()->json(['message' => $e->getMessage(), 'warnings' => $e->warnings, 'kind' => 'negative_balance'], 409));
+        $exceptions->render(fn (NegativeBalance $e) => response()->json(['message' => $e->getMessage(), 'warnings' => $e->warnings, 'short' => $e->short, 'kind' => 'negative_balance'], 409));
         $exceptions->render(fn (StaleOperation $e) => response()->json(['message' => __('ledger.stale'), 'kind' => 'stale'], 409));
 
         // Arabic messages for the framework's own errors.

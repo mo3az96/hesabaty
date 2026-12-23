@@ -63,7 +63,7 @@ final class Ledger
                 $movements[] = ['account' => $chart->account($accountId), 'before' => $before, 'change' => $change, 'after' => $before->plus($change)];
             }
 
-            return ['type' => $draft->type, 'movements' => $movements, 'effects' => $draft->effects, 'settled' => $draft->settled, 'warnings' => $this->negatives($draft, $chart)];
+            return ['type' => $draft->type, 'movements' => $movements, 'effects' => $draft->effects, 'settled' => $draft->settled, 'warnings' => array_map($this->negative(...), $this->below($draft, $chart))];
         } finally {
             DB::rollBack();
         }
@@ -148,8 +148,10 @@ final class Ledger
     private function write(Operation $operation, OperationData $data, Chart $chart, bool $acceptNegative): Operation
     {
         $draft = $this->rules->build($data, $chart, $this->balances);
-        if (! $acceptNegative && ($warnings = $this->negatives($draft, $chart)) !== []) {
-            throw new NegativeBalance($warnings);
+        if (! $acceptNegative && ($below = $this->below($draft, $chart)) !== []) {
+            throw new NegativeBalance(array_map($this->negative(...), $below), array_map(
+                fn (array $b): array => ['account_id' => $b['account']->id, 'amount' => (string) $b['after']->abs()], $below,
+            ));
         }
         $data = $data->with($draft->settled);
 
@@ -185,24 +187,25 @@ final class Ledger
         return $operation;
     }
 
-    /** @return list<string> */
-    private function negatives(Draft $draft, Chart $chart): array
+    /** @return list<array{account: Account, after: BigDecimal}> the wallets it would take below zero */
+    private function below(Draft $draft, Chart $chart): array
     {
         $balances = $this->balances->all();
-        $warnings = [];
+        $below = [];
         foreach ($draft->movements as $accountId => $amount) {
             $account = $chart->account($accountId);
             $after = ($balances[$accountId] ?? BigDecimal::zero())->plus($amount);
             if ($account->kind->isCash() && $amount->isNegative() && $after->isNegative()) {
-                $warnings[] = $this->negative($account, $after);
+                $below[] = ['account' => $account, 'after' => $after];
             }
         }
 
-        return $warnings;
+        return $below;
     }
 
-    private function negative(Account $account, BigDecimal $after): string
+    /** @param array{account: Account, after: BigDecimal} $below */
+    private function negative(array $below): string
     {
-        return __('ledger.will_be_negative', ['account' => $account->name, 'balance' => Amount::text($after, $account->currency)]);
+        return __('ledger.will_be_negative', ['account' => $below['account']->name, 'balance' => Amount::text($below['after'], $below['account']->currency)]);
     }
 }

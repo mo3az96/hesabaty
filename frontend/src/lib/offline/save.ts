@@ -1,7 +1,7 @@
 import { toast } from 'sonner';
 
 import { ar } from '@/i18n/ar';
-import { type OperationInput, saveOperation, useDelete } from '@/lib/data';
+import { type Instead, type OperationInput, saveOperation, useDelete } from '@/lib/data';
 import type { Operation } from '@/lib/types';
 
 import { isOnline } from './connection';
@@ -14,7 +14,10 @@ const QUEUED = ['expense', 'income', 'house_expense', 'transfer'];
 export type Saved = { operation: Operation } | { queued: Outgoing };
 
 /** Saves on the server, or on the phone until the server can be reached. Null means I changed my mind. */
-export async function saveOrQueue(input: OperationInput & { uuid: string }): Promise<Saved | null> {
+export async function saveOrQueue(
+  input: OperationInput & { uuid: string },
+  instead?: Instead,
+): Promise<Saved | null> {
   const queue = async (): Promise<Saved> => {
     const { uuid, ...rest } = input;
     const queued = await add(rest as OperationInput, uuid);
@@ -26,7 +29,7 @@ export async function saveOrQueue(input: OperationInput & { uuid: string }): Pro
   if (canWait && (!isOnline() || (await loadOutbox()).some((i) => i.state === 'waiting')))
     return queue();
   try {
-    const operation = await saveOperation(input);
+    const operation = await saveOperation(input, undefined, instead);
     return operation && { operation };
   } catch (error) {
     if (canWait && verdict(error) !== 'refused') return queue();

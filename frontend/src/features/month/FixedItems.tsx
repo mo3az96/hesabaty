@@ -4,20 +4,22 @@ import { useState } from 'react';
 import { Money } from '@/components/Money';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
-import { ConfirmSheet } from '@/features/operations/ConfirmSheet';
+import { type ConfirmDraft, ConfirmSheet } from '@/features/operations/ConfirmSheet';
+import { useTopUp } from '@/features/operations/topUp';
 import { ar } from '@/i18n/ar';
 import { useOutbox } from '@/lib/offline/outbox';
 import type { Bootstrap, FixedItem } from '@/lib/types';
 
 /** This month's fixed items that are still to be paid. */
 export function UnpaidItems({ data, unpaid }: { data: Bootstrap; unpaid: number[] }) {
-  const [paying, setPaying] = useState<FixedItem | null>(null);
+  const { draft, instead, forget } = useTopUp<ConfirmDraft & { item: number }>(data.accounts);
+  const [paying, setPaying] = useState<FixedItem | null>(
+    data.fixed_items.find((i) => i.id === draft?.item) ?? null,
+  );
   // Paid on the phone already, even if the server does not know yet.
   const sending = useOutbox().map((o) => o.input.fixed_item_id);
   const items = data.fixed_items.filter((i) => unpaid.includes(i.id) && !sending.includes(i.id));
-  const wallets = data.accounts.filter(
-    (a) => !a.archived && (a.kind === 'wallet' || a.kind === 'savings') && a.currency === 'EGP',
-  );
+  const pocket = data.accounts.find((a) => a.key === 'pocket');
   if (items.length === 0) return null;
 
   return (
@@ -37,24 +39,25 @@ export function UnpaidItems({ data, unpaid }: { data: Bootstrap; unpaid: number[
           </li>
         ))}
       </ul>
-      {paying && (
+      {paying && pocket && (
         <ConfirmSheet
           title={paying.name}
           amount={paying.amount}
-          wallets={wallets}
-          walletId={
-            wallets.find((a) => a.id === paying.account_id)?.id ??
-            wallets.find((a) => a.key === 'pocket')?.id
-          }
-          build={(account_id) => ({
+          paidFrom={pocket}
+          draft={draft?.item === paying.id ? draft : undefined}
+          instead={(typed) => instead({ ...typed, item: paying.id })}
+          build={() => ({
             type: 'expense',
-            account_id,
+            account_id: pocket.id,
             fixed_item_id: paying.id,
             description: paying.name,
             category_id: paying.category_id,
             person_id: paying.person_id,
           })}
-          onClose={() => setPaying(null)}
+          onClose={() => {
+            setPaying(null);
+            forget();
+          }}
         />
       )}
     </Card>

@@ -89,6 +89,7 @@ export function TransferForm({
   data,
   from,
   to,
+  amount: start,
   loan,
   editing,
   onSaved,
@@ -97,6 +98,7 @@ export function TransferForm({
   data: Bootstrap;
   from?: number;
   to?: number;
+  amount?: string;
   loan?: boolean | null;
   editing?: Operation;
   onSaved: () => void;
@@ -109,7 +111,7 @@ export function TransferForm({
   const [uuid] = useState(newUuid);
   const [fromId, setFromId] = useState(old?.account_id ?? from ?? null);
   const [toId, setToId] = useState(old?.to_account_id ?? to ?? null);
-  const [amount, setAmount] = useState(formatPlain(old?.amount));
+  const [amount, setAmount] = useState(formatPlain(old?.amount ?? start));
   // Across currencies the user fixes either what arrives or the rate; the other one follows.
   const [received, setReceived] = useState(formatPlain(old?.to_amount));
   const [rate, setRate] = useState('');

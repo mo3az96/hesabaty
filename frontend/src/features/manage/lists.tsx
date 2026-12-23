@@ -60,7 +60,7 @@ export function FixedItemList({ data }: { data: Bootstrap }) {
       items={data.fixed_items}
       empty={ar.fixed.empty}
       amountLabel={ar.fixed.amount}
-      blank={{ category_id: null, person_id: null, account_id: null }}
+      blank={{ category_id: null, person_id: null }}
       hint={(i) => data.categories.find((c) => c.id === i.category_id)?.name}
       extra={(item, set) => (
         <>
@@ -70,18 +70,6 @@ export function FixedItemList({ data }: { data: Bootstrap }) {
             item.category_id,
             data.categories.filter((c) => c.direction === 'expense' && !c.automatic && !c.archived),
             (category_id) => set({ category_id }),
-          )}
-          {select(
-            'item-account',
-            ar.fixed.account,
-            item.account_id,
-            data.accounts.filter(
-              (a) =>
-                !a.archived &&
-                a.currency === 'EGP' &&
-                (a.kind === 'wallet' || a.kind === 'savings'),
-            ),
-            (account_id) => set({ account_id }),
           )}
           {data.people.length > 0 &&
             select(

@@ -9,10 +9,10 @@ import { askingFirst } from './data';
 vi.mock('./confirm', () => ({ confirm: vi.fn() }));
 beforeEach(() => vi.mocked(confirm).mockReset());
 
-const refusal = (kind: string, warnings: string[] = []) =>
+const refusal = (kind: string, warnings: string[] = [], short: object[] = []) =>
   new AxiosError('refused', undefined, undefined, undefined, {
     status: 409,
-    data: { kind, warnings },
+    data: { kind, warnings, short },
   } as AxiosResponse);
 
 it('asks about a second salary, then about a balance, and sends both answers', async () => {
@@ -48,4 +48,17 @@ it('saves nothing after a no, and never asks the same twice', async () => {
 it('leaves other refusals alone', async () => {
   await expect(askingFirst(() => Promise.reject(refusal('stale')))).rejects.toThrow('refused');
   expect(confirm).not.toHaveBeenCalled();
+});
+
+it('does the other thing about a short wallet, and saves nothing', async () => {
+  const short = [{ account_id: 1, amount: '30.00' }];
+  const send = vi.fn().mockRejectedValue(refusal('negative_balance', ['line'], short));
+  const run = vi.fn(() => Promise.resolve());
+  const instead = vi.fn(() => ({ action: 'first', run }));
+  vi.mocked(confirm).mockResolvedValue('other');
+  expect(await askingFirst(send, instead)).toBeNull();
+  expect(instead).toHaveBeenCalledWith(short);
+  expect(vi.mocked(confirm).mock.calls[0]![0]).toMatchObject({ other: 'first' });
+  expect(run).toHaveBeenCalledTimes(1);
+  expect(send).toHaveBeenCalledTimes(1);
 });

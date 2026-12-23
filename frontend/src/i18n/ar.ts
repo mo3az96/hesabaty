@@ -78,6 +78,10 @@ export const ar = {
     incomeDescription: 'جاي منين؟',
     category: 'التصنيف',
     account: 'من فين؟',
+    from: 'من',
+    ownMoney: 'دفعتها من فلوسي',
+    paidBy: (name: string) => `${name} دفعها عنك، وهتتسجل عليك ليه`,
+    topUp: 'حوّل من الدرج الأول',
     toAccount: 'دخل فين؟',
     paidForMe: 'حد دفعها عني',
     person: 'لصالح مين',
@@ -470,7 +474,6 @@ export const ar = {
     empty: 'ضيف المصاريف اللي بتتكرر كل شهر',
     pay: 'ادفع',
     amount: 'المبلغ المعتاد',
-    account: 'بتتدفع منين',
   },
   months: {
     title: 'الشهور',

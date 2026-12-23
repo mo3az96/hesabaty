@@ -33,7 +33,9 @@ it('answers a repeated send with what the first one saved', function (): void {
 });
 
 it('asks before going below zero, and tells that apart from an outdated copy', function (): void {
-    ($this->send)(['amount' => '1500'])->assertStatus(409)->assertJsonPath('kind', 'negative_balance')->assertJsonCount(1, 'warnings');
+    ($this->send)(['amount' => '1500'])->assertStatus(409)->assertJsonPath('kind', 'negative_balance')->assertJsonCount(1, 'warnings')
+        // What is missing, to be brought from the drawer first.
+        ->assertJsonPath('short', [['account_id' => account('pocket')->id, 'amount' => '500.00']]);
     $op = ($this->send)(['amount' => '1500', 'accept_negative' => true])->assertCreated()->json('data');
 
     $edit = fn (int $version) => $this->putJson("/api/v1/operations/{$op['id']}", ['type' => 'expense', 'date' => '2027-01-14', 'account_id' => account('pocket')->id, 'description' => 'شاي', 'amount' => '20', 'version' => $version]);

@@ -102,7 +102,6 @@ export interface FixedItem {
   amount: string;
   category_id: number | null;
   person_id: number | null;
-  account_id: number | null;
   archived: boolean;
 }
 

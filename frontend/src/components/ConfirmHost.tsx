@@ -14,8 +14,17 @@ export function ConfirmHost() {
           {line}
         </p>
       ))}
-      <div className="mt-5 flex gap-2">
-        <Button className="flex-1" onClick={() => question.answer(true)}>
+      {question.other && (
+        <Button className="mt-5 w-full" onClick={() => question.answer('other')}>
+          {question.other}
+        </Button>
+      )}
+      <div className={question.other ? 'mt-2 flex gap-2' : 'mt-5 flex gap-2'}>
+        <Button
+          variant={question.other ? 'soft' : 'default'}
+          className="flex-1"
+          onClick={() => question.answer(true)}
+        >
           {question.action}
         </Button>
         <Button variant="outline" className="flex-1" onClick={() => question.answer(false)}>

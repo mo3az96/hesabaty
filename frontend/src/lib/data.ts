@@ -40,10 +40,16 @@ export function refresh(client: QueryClient) {
 
 export type OperationInput = Record<string, unknown> & { type: string };
 
-/** Saves, asking first when a wallet would go below zero. Null means the user said no. */
+/** What else can be done about wallets that are short of money, instead of going below zero. */
+export type Instead = (
+  short: { account_id: number; amount: string }[],
+) => { action: string; run: () => Promise<void> } | undefined;
+
+/** Saves, asking first when a wallet would go below zero. Null means the user said no, or did something else about it. */
 export async function saveOperation(
   input: OperationInput,
   editing?: Operation,
+  instead?: Instead,
 ): Promise<Operation | null> {
   return askingFirst(async (accept_negative) => {
     const { data } = await (editing
@@ -54,7 +60,7 @@ export async function saveOperation(
         })
       : http.post<{ data: Operation }>('/operations', { ...input, accept_negative }));
     return data.data;
-  });
+  }, instead);
 }
 
 const questions = {
@@ -68,18 +74,29 @@ const questions = {
  */
 export async function askingFirst<T>(
   send: (accept_negative: boolean, accept_second_salary: boolean) => Promise<T>,
+  instead?: Instead,
 ): Promise<T | null> {
   const accepted = { negative_balance: false, second_salary: false };
   for (;;) {
     try {
       return await send(accepted.negative_balance, accepted.second_salary);
     } catch (error) {
-      const body = errorBody(error) as { kind?: string; warnings?: string[] };
+      const body = errorBody(error) as {
+        kind?: string;
+        warnings?: string[];
+        short?: Parameters<Instead>[0];
+      };
       const kind = body.kind as keyof typeof questions;
       // Asked once each: what is refused after a yes is an error.
       if (!(error instanceof AxiosError) || !(kind in questions) || accepted[kind]) throw error;
-      const yes = await confirm({ ...questions[kind], lines: body.warnings ?? [] });
-      if (!yes) return null;
+      const other = kind === 'negative_balance' ? instead?.(body.short ?? []) : undefined;
+      const answer = await confirm({
+        ...questions[kind],
+        lines: body.warnings ?? [],
+        other: other?.action,
+      });
+      if (answer === 'other') await other?.run();
+      if (answer !== true) return null;
       accepted[kind] = true;
     }
   }

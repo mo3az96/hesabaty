@@ -4,6 +4,7 @@ import { Segmented } from '@/components/Choice';
 import { WithData } from '@/components/WithData';
 import { TransferForm } from '@/features/operations/TransferForm';
 import { ar } from '@/i18n/ar';
+import { cleanAmount } from '@/lib/money';
 
 export function TransferPage() {
   const navigate = useNavigate();
@@ -30,6 +31,7 @@ export function TransferPage() {
             data={data}
             from={id('from')}
             to={id('to')}
+            amount={cleanAmount(params.get('amount') ?? '')}
             loan={data.transfers.find((t) => t.from === id('from') && t.to === id('to'))?.as_loan}
             // Back to where it was started from: home, a person, the project.
             onSaved={() => (key === 'default' ? navigate('/') : navigate(-1))}
