@@ -114,6 +114,7 @@ export function WorthTrend() {
     queryFn: async () => (await http.get<{ data: WorthPoint[] }>('/reports/worth')).data.data,
   });
   if (worth.isPending) return <Loading />;
-  if (worth.isError) return <Failed error={worth.error} onRetry={() => void worth.refetch()} />;
+  if (worth.isLoadingError)
+    return <Failed error={worth.error} onRetry={() => void worth.refetch()} />;
   return <Chart points={worth.data} />;
 }

@@ -32,7 +32,8 @@ export function ZakatPage() {
   const query = useZakat();
   const [sheet, setSheet] = useState<'freeze' | 'year' | 'rules' | null>(null);
   if (query.isPending) return <Loading />;
-  if (query.isError) return <Failed error={query.error} onRetry={() => void query.refetch()} />;
+  if (query.isLoadingError)
+    return <Failed error={query.error} onRetry={() => void query.refetch()} />;
   const zakat = query.data;
   const open = zakat.lines.filter((l) => l.included === null);
   const decided = zakat.lines.filter((l) => l.included !== null);

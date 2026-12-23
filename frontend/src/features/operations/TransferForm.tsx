@@ -13,12 +13,14 @@ import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { ar } from '@/i18n/ar';
 import { errorBody, errorMessage, http } from '@/lib/api';
-import { refresh, saveOperation, useDelete } from '@/lib/data';
+import { type OperationInput, refresh, saveOperation } from '@/lib/data';
 import { today } from '@/lib/dates';
 import { useDebounced } from '@/lib/debounce';
 import { finished, formatAmount, formatPlain, isNegative, isPositive } from '@/lib/money';
 import type { Account, Bootstrap, Operation, Preview } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { saveOrQueue, useUndo } from '@/lib/offline/save';
+import { verdict } from '@/lib/offline/sync';
 import { newUuid } from '@/lib/uuid';
 
 const isMine = (a?: Account) => a?.kind === 'wallet' || a?.kind === 'savings';
@@ -90,6 +92,7 @@ export function TransferForm({
   loan,
   editing,
   onSaved,
+  onSend,
 }: {
   data: Bootstrap;
   from?: number;
@@ -97,9 +100,11 @@ export function TransferForm({
   loan?: boolean | null;
   editing?: Operation;
   onSaved: () => void;
+  /** Takes the values instead of saving them: an operation that is still on the phone. */
+  onSend?: (input: OperationInput) => Promise<void>;
 }) {
   const client = useQueryClient();
-  const remove = useDelete();
+  const undo = useUndo();
   const old = editing?.input;
   const [uuid] = useState(newUuid);
   const [fromId, setFromId] = useState(old?.account_id ?? from ?? null);
@@ -150,6 +155,8 @@ export function TransferForm({
         })
       ).data.data,
   });
+  // Without a connection there is no answer, which is not a refusal.
+  const refused = preview.isError && verdict(preview.error) === 'refused';
   const shown = complete && !preview.isError ? preview.data : undefined;
 
   const habit = data.transfers.find((t) => t.from === fromId && t.to === toId);
@@ -161,14 +168,17 @@ export function TransferForm({
   const submit = async () => {
     setBusy(true);
     try {
-      const saved = await saveOperation({ ...input, uuid }, editing);
+      if (onSend) return await onSend(input);
+      const saved = editing
+        ? await saveOperation({ ...input, uuid }, editing).then((o) => o && { operation: o })
+        : await saveOrQueue({ ...input, uuid });
       if (!saved) return;
       void refresh(client);
       toast.success(
-        ar.common.saved,
+        'queued' in saved ? ar.outbox.kept : ar.common.saved,
         editing
           ? undefined
-          : { action: { label: ar.common.undo, onClick: () => void remove(saved) } },
+          : { action: { label: ar.common.undo, onClick: () => void undo(saved) } },
       );
       onSaved();
     } catch (error) {
@@ -191,7 +201,7 @@ export function TransferForm({
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
-        if (complete && !busy && !preview.isError) void submit();
+        if (complete && !busy && !refused) void submit();
       }}
     >
       {!fromId && !toId && shortcuts.length > 0 && (
@@ -328,7 +338,7 @@ export function TransferForm({
             </div>
           )}
 
-          {complete && preview.isError && (
+          {complete && refused && (
             <p role="alert" className="font-semibold text-destructive">
               {Object.values(errorBody(preview.error).errors ?? {})[0]?.[0] ??
                 errorMessage(preview.error)}
@@ -407,7 +417,7 @@ export function TransferForm({
               type="submit"
               size="lg"
               className="w-full"
-              disabled={!complete || busy || preview.isError}
+              disabled={!complete || busy || refused}
             >
               {editing ? ar.common.save : ar.transfer.save}
             </Button>

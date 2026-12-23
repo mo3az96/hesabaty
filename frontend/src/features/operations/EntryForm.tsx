@@ -12,10 +12,11 @@ import { selectClass } from '@/components/ui/select';
 import { ar } from '@/i18n/ar';
 import { errorBody, errorMessage } from '@/lib/api';
 import { searchKey } from '@/lib/arabic';
-import { refresh, saveOperation, useDelete } from '@/lib/data';
+import { type OperationInput, refresh, saveOperation } from '@/lib/data';
 import { today } from '@/lib/dates';
 import { finished, formatAmount, formatPlain, isPositive } from '@/lib/money';
 import type { Account, Bootstrap, EntryType, KnownDescription, Operation } from '@/lib/types';
+import { saveOrQueue, useUndo } from '@/lib/offline/save';
 import { newUuid } from '@/lib/uuid';
 
 const SUGGESTIONS = 5;
@@ -32,6 +33,7 @@ export function EntryForm({
   account: startWith,
   editing,
   onSaved,
+  onSend,
 }: {
   data: Bootstrap;
   kind: EntryType;
@@ -39,9 +41,11 @@ export function EntryForm({
   account?: number;
   editing?: Operation;
   onSaved?: () => void;
+  /** Takes the values instead of saving them: an operation that is still on the phone. */
+  onSend?: (input: OperationInput) => Promise<void>;
 }) {
   const client = useQueryClient();
-  const remove = useDelete();
+  const undo = useUndo();
   const amountRef = useRef<HTMLInputElement>(null);
   const [type, setType] = useState<EntryType>((editing?.type as EntryType | undefined) ?? kind);
   const [uuid, setUuid] = useState(newUuid);
@@ -118,21 +122,22 @@ export function EntryForm({
     setBusy(true);
     setErrors({});
     try {
-      const saved = await saveOperation(
-        {
-          uuid,
-          type,
-          amount: finished(amount),
-          description: description.trim(),
-          category_id: categoryId ?? learned,
-          account_id: accountId,
-          person_id: personId,
-          date,
-          note: note.trim() || null,
-          rate: account?.currency === 'USD' ? finished(rate) || null : null,
-        },
-        editing,
-      );
+      const input = {
+        uuid,
+        type,
+        amount: finished(amount),
+        description: description.trim(),
+        category_id: categoryId ?? learned,
+        account_id: accountId,
+        person_id: personId,
+        date,
+        note: note.trim() || null,
+        rate: account?.currency === 'USD' ? finished(rate) || null : null,
+      };
+      if (onSend) return await onSend(input);
+      const saved = editing
+        ? await saveOperation(input, editing).then((operation) => operation && { operation })
+        : await saveOrQueue(input);
       if (!saved) return;
       void refresh(client);
       if (editing) {
@@ -146,12 +151,11 @@ export function EntryForm({
         setPersonId(null);
         setNote('');
         amountRef.current?.focus();
-        toast.success(
-          `${ar.common.saved}: ${saved.description ?? ''} ${formatAmount(finished(amount))}`,
-          {
-            action: { label: ar.common.undo, onClick: () => void remove(saved) },
-          },
-        );
+        const what = `${input.description} ${formatAmount(input.amount)}`;
+        toast.success('queued' in saved ? ar.outbox.kept : `${ar.common.saved}: ${what}`, {
+          description: 'queued' in saved ? what : undefined,
+          action: { label: ar.common.undo, onClick: () => void undo(saved) },
+        });
       }
       onSaved?.();
     } catch (error) {

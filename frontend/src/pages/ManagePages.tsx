@@ -146,7 +146,7 @@ export function UncategorisedPage() {
   const [busy, setBusy] = useState<string | null>(null);
 
   if (list.isPending) return <Loading />;
-  if (list.isError) return <Failed error={list.error} onRetry={() => void list.refetch()} />;
+  if (list.isLoadingError) return <Failed error={list.error} onRetry={() => void list.refetch()} />;
   if (list.data.length === 0)
     return <Empty icon={CircleCheckBig} text={ar.manage.allCategorised} />;
 

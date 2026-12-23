@@ -9,10 +9,11 @@ import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 import { ar } from '@/i18n/ar';
 import { useAct } from '@/lib/act';
-import { type OperationInput, saveOperation, useDelete } from '@/lib/data';
+import type { OperationInput } from '@/lib/data';
 import { today } from '@/lib/dates';
 import { finished, formatPlain, isPositive } from '@/lib/money';
-import type { Account, Operation } from '@/lib/types';
+import type { Account } from '@/lib/types';
+import { type Saved, saveOrQueue, useUndo } from '@/lib/offline/save';
 import { newUuid } from '@/lib/uuid';
 
 /** Confirms something expected, such as a fixed item or a contribution: only amount, date and wallet can differ. */
@@ -33,7 +34,7 @@ export function ConfirmSheet({
   onClose: () => void;
 }) {
   const { act, busy, errors } = useAct();
-  const remove = useDelete();
+  const undo = useUndo();
   const [uuid] = useState(newUuid);
   const [amount, setAmount] = useState(formatPlain(usual));
   const [date, setDate] = useState(today());
@@ -41,19 +42,19 @@ export function ConfirmSheet({
   const ready = isPositive(amount) && (!wallets || accountId !== null);
 
   const save = async () => {
-    let operation: Operation | null = null;
+    let result: Saved | null = null;
     const saved = await act(async () => {
-      operation = await saveOperation({
+      result = await saveOrQueue({
         ...build(accountId),
         uuid,
         amount: finished(amount),
         date,
       });
-      return operation;
+      return result;
     });
     if (!saved) return;
-    toast.success(ar.common.saved, {
-      action: { label: ar.common.undo, onClick: () => void remove(operation!) },
+    toast.success('queued' in result! ? ar.outbox.kept : ar.common.saved, {
+      action: { label: ar.common.undo, onClick: () => void undo(result!) },
     });
     onClose();
   };

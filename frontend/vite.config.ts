@@ -76,6 +76,8 @@ function pwa(): Plugin {
 export default defineConfig(({ command }) => ({
   base: command === 'build' ? BASE : '/',
   build: { outDir: '../backend/public/app', emptyOutDir: true },
+  // Data kept on the phone is only read back by the build that wrote it.
+  define: { __BUILD__: JSON.stringify(Date.now().toString(36)) },
   plugins: [react(), pwa()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },

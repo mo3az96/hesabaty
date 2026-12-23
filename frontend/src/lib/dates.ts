@@ -32,6 +32,18 @@ export function dayName(date: string): string {
   return date.slice(0, 4) === now.slice(0, 4) ? long.format(day) : longWithYear.format(day);
 }
 
+const time = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+  hour: 'numeric',
+  minute: '2-digit',
+  timeZone: 'Africa/Cairo',
+});
+
+/** A moment of the past, with its day unless that is today. */
+export function momentName(at: number): string {
+  const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(at);
+  return date === today() ? time.format(at) : `${dayName(date)}، ${time.format(at)}`;
+}
+
 const monthOnly = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
   month: 'long',
   year: 'numeric',

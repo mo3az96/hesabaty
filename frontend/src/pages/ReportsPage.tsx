@@ -210,7 +210,8 @@ function MonthTab({ scope }: { scope: Scope }) {
       ).data.data,
   });
   if (report.isPending) return <Loading />;
-  if (report.isError) return <Failed error={report.error} onRetry={() => void report.refetch()} />;
+  if (report.isLoadingError)
+    return <Failed error={report.error} onRetry={() => void report.refetch()} />;
   if (!report.data) return <Empty icon={CalendarPlus} text={ar.house.noMonth} />;
 
   return (

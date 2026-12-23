@@ -1,6 +1,8 @@
-import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import axios, { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
 
 import { ar } from '@/i18n/ar';
+
+import { setOnline } from './offline/connection';
 
 /** Same origin in development (Vite proxy) and in production, so the session cookie just works. */
 export const http = axios.create({
@@ -21,7 +23,13 @@ export function setUnauthenticatedHandler(handler: () => void) {
   onUnauthenticated = handler;
 }
 
-http.interceptors.response.use(undefined, async (error: AxiosError) => {
+const arrived = (response: AxiosResponse) => {
+  setOnline(true);
+  return response;
+};
+
+http.interceptors.response.use(arrived, async (error: AxiosError) => {
+  if (error.code !== AxiosError.ERR_CANCELED) setOnline(!!error.response);
   const config = error.config as (InternalAxiosRequestConfig & { retried?: boolean }) | undefined;
 
   // An expired CSRF token is refreshed once, then the request is repeated.

@@ -19,7 +19,8 @@ export function GoldPage() {
   const wealth = useWealth();
   const [selling, setSelling] = useState(false);
   if (wealth.isPending) return <Loading />;
-  if (wealth.isError) return <Failed error={wealth.error} onRetry={() => void wealth.refetch()} />;
+  if (wealth.isLoadingError)
+    return <Failed error={wealth.error} onRetry={() => void wealth.refetch()} />;
   const { lots, total, sales } = wealth.data.gold;
 
   return (

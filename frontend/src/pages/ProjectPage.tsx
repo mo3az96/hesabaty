@@ -109,7 +109,8 @@ export function ProjectPage() {
   const wealth = useWealth();
   const [sheet, setSheet] = useState<'rate' | 'distribution' | null>(null);
   if (wealth.isPending) return <Loading />;
-  if (wealth.isError) return <Failed error={wealth.error} onRetry={() => void wealth.refetch()} />;
+  if (wealth.isLoadingError)
+    return <Failed error={wealth.error} onRetry={() => void wealth.refetch()} />;
   const { rate, earning, this_year, next_profit, next_date, deposits } = wealth.data.project;
 
   return (

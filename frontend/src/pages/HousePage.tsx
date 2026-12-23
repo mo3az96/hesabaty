@@ -34,7 +34,7 @@ function Expenses({ data, week }: { data: Bootstrap; week: HouseWeek }) {
       <h2 className="mb-1.5 text-sm font-bold text-muted-foreground">{ar.house.expenses}</h2>
       {list.isPending ? (
         <Loading />
-      ) : list.isError ? (
+      ) : list.isLoadingError ? (
         <Failed error={list.error} onRetry={() => void list.refetch()} />
       ) : list.data.length === 0 ? (
         <Empty icon={ShoppingBasket} text={ar.house.noExpenses} />
@@ -305,7 +305,8 @@ export function HousePage() {
   });
 
   if (house.isPending) return <Loading />;
-  if (house.isError) return <Failed error={house.error} onRetry={() => void house.refetch()} />;
+  if (house.isLoadingError)
+    return <Failed error={house.error} onRetry={() => void house.refetch()} />;
   if (!house.data.month)
     return (
       <div className="space-y-4">

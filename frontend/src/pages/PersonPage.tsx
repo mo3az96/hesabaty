@@ -127,7 +127,8 @@ export function PersonPage() {
   const { act, busy } = useAct();
   const [sheet, setSheet] = useState<'edit' | 'writeOff' | null>(null);
   if (wealth.isPending) return <Loading />;
-  if (wealth.isError) return <Failed error={wealth.error} onRetry={() => void wealth.refetch()} />;
+  if (wealth.isLoadingError)
+    return <Failed error={wealth.error} onRetry={() => void wealth.refetch()} />;
   const person = wealth.data.people.find((p) => p.id === id);
 
   if (!person)

@@ -100,6 +100,21 @@
 - Net worth of the 1st is worked out again every hour while its month lasts, so that late entries count, then frozen. It starts once
   the opening balances are finished.
 
+## Offline
+- Only expense, income, household expense, transfer and the payment of a fixed item can be recorded without a connection. Edits,
+  deletions and everything else need the server's answer, and say so.
+- They wait in IndexedDB and are sent one at a time, in order, also across tabs. An operation leaves the phone only after the server
+  confirmed it, and its UUID makes a repeated send harmless.
+- No answer, 408, 429 and 5xx: tried again after 5 to 10 seconds, then at growing intervals up to 5 minutes, and at once when the connection
+  returns. 401 and 419: the queue waits for a sign-in. Any other refusal goes to "محتاجة مراجعة" and the rest carries on.
+- A server error that repeats 10 times for the same operation also goes to that list, so that it does not block the others for ever.
+- Recorded offline, an operation that takes a balance below zero is refused when it is sent. It waits for my consent, as it would online.
+- Balances on screen do not include what is still on the phone, and the app says so.
+- An operation corrected on the phone after a first attempt that had in fact arrived is saved as an edit, not a second operation.
+- The last answers of the server are kept for a week, per build, so the app opens at once. A page never opened on this phone needs a
+  connection. Signing out clears all of it, after a warning if something is unsent. Until then it can be read by whoever unlocks the phone.
+- The app opens from its stored files. A new version installs in the background and offers itself; it never reloads by itself.
+
 ## Security
 - Sign-in is limited to 5 failures per address in 15 minutes. There is no limit across addresses: it would let a stranger lock the
   owner out.

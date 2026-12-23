@@ -241,7 +241,7 @@ function Log({ data }: { data: Bootstrap }) {
 
       {log.isPending ? (
         <Loading />
-      ) : log.isError ? (
+      ) : log.isLoadingError ? (
         <Failed error={log.error} onRetry={() => void log.refetch()} />
       ) : rows.length === 0 ? (
         active || query.q ? (

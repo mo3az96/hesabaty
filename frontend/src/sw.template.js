@@ -29,8 +29,8 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/sanctum/')) return;
 
   if (request.mode === 'navigate') {
-    // The newest page when there is a connection, the stored one when there is not.
-    event.respondWith(fetch(request).catch(() => caches.match('/app/index.html', MATCH)));
+    // The stored page, at once. A newer build installs in the background and the app then offers it.
+    event.respondWith(caches.match('/app/index.html', MATCH).then((hit) => hit ?? fetch(request)));
     return;
   }
   event.respondWith(caches.match(request, MATCH).then((hit) => hit ?? fetch(request)));

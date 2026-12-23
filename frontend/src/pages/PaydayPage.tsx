@@ -158,7 +158,7 @@ export function PaydayPage() {
     queryFn: async () => (await http.get<{ data: Defaults }>('/payday')).data.data,
   });
   if (defaults.isPending) return <Loading />;
-  if (defaults.isError)
+  if (defaults.isLoadingError)
     return <Failed error={defaults.error} onRetry={() => void defaults.refetch()} />;
 
   return <WithData>{(data) => <PaydayForm data={data} defaults={defaults.data} />}</WithData>;

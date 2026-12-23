@@ -12,12 +12,16 @@ import { BudgetCard } from '@/features/house/BudgetCard';
 import { BackupCard } from '@/features/manage/BackupCard';
 import { ar } from '@/i18n/ar';
 import { errorMessage, http } from '@/lib/api';
+import { confirm } from '@/lib/confirm';
+import { clearCache } from '@/lib/offline/cache';
+import { clearOutbox, useOutbox } from '@/lib/offline/outbox';
 import { sessionKey } from '@/lib/session';
 import { setTheme, type Theme, useTheme } from '@/lib/theme';
 
 export function SettingsPage() {
   const client = useQueryClient();
   const theme = useTheme();
+  const unsent = useOutbox();
   const [changing, setChanging] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -100,9 +104,18 @@ export function SettingsPage() {
           disabled={busy}
           onClick={() =>
             void run(async () => {
+              if (unsent.length > 0) {
+                const yes = await confirm({
+                  title: `${ar.outbox.logoutTitle}: ${unsent.length}`,
+                  lines: [ar.outbox.logoutBody],
+                  action: ar.outbox.logoutAction,
+                });
+                if (!yes) return;
+              }
               await http.post('/auth/logout');
               client.clear();
               client.setQueryData(sessionKey, null);
+              await Promise.all([clearOutbox(), clearCache()]);
             })
           }
         >

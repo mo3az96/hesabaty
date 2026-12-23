@@ -22,7 +22,7 @@ export function EditPage() {
   });
 
   if (operation.isPending) return <Loading />;
-  if (operation.isError)
+  if (operation.isLoadingError)
     return <Failed error={operation.error} onRetry={() => void operation.refetch()} />;
 
   const editing = operation.data;

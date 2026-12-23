@@ -6,12 +6,15 @@ import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { ConfirmSheet } from '@/features/operations/ConfirmSheet';
 import { ar } from '@/i18n/ar';
+import { useOutbox } from '@/lib/offline/outbox';
 import type { Bootstrap, FixedItem } from '@/lib/types';
 
 /** This month's fixed items that are still to be paid. */
 export function UnpaidItems({ data, unpaid }: { data: Bootstrap; unpaid: number[] }) {
   const [paying, setPaying] = useState<FixedItem | null>(null);
-  const items = data.fixed_items.filter((i) => unpaid.includes(i.id));
+  // Paid on the phone already, even if the server does not know yet.
+  const sending = useOutbox().map((o) => o.input.fixed_item_id);
+  const items = data.fixed_items.filter((i) => unpaid.includes(i.id) && !sending.includes(i.id));
   const wallets = data.accounts.filter(
     (a) => !a.archived && (a.kind === 'wallet' || a.kind === 'savings') && a.currency === 'EGP',
   );

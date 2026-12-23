@@ -3,6 +3,7 @@ import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 
 import { type Tab, tabs, TABS_BEFORE_ADD } from '@/app/navigation';
 import { Failed, Loading } from '@/components/States';
+import { StatusBar } from '@/features/outbox/StatusBar';
 import { ar } from '@/i18n/ar';
 import { useSessionQuery } from '@/lib/session';
 import { cn } from '@/lib/utils';
@@ -105,6 +106,7 @@ const titles: Record<string, string> = {
   '/wealth/gold': ar.gold.title,
   '/wealth/project': ar.project.title,
   '/wealth/zakat': ar.zakat.title,
+  '/outbox': ar.outbox.title,
   '/uncategorised': ar.manage.uncategorised,
 };
 
@@ -118,7 +120,7 @@ export function AppLayout() {
         <Loading />
       </div>
     );
-  if (session.isError)
+  if (session.isLoadingError)
     return (
       <div className="mx-auto max-w-2xl p-4 pt-20">
         <Failed error={session.error} onRetry={() => void session.refetch()} />
@@ -155,6 +157,7 @@ export function AppLayout() {
           </div>
         </header>
         <main className="mx-auto max-w-2xl px-4 pt-1">
+          <StatusBar />
           <Outlet />
         </main>
       </div>

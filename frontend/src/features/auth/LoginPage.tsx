@@ -10,6 +10,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ar } from '@/i18n/ar';
 import { errorMessage, fetchCsrfCookie, http } from '@/lib/api';
+import { useOutbox } from '@/lib/offline/outbox';
+import { sync } from '@/lib/offline/sync';
 import { sessionKey, useSessionQuery } from '@/lib/session';
 import type { Session } from '@/lib/types';
 
@@ -21,6 +23,7 @@ const schema = z.object({
 export function LoginPage() {
   const client = useQueryClient();
   const session = useSessionQuery();
+  const unsent = useOutbox().length;
   const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
     defaultValues: { username: '', password: '' },
@@ -34,6 +37,7 @@ export function LoginPage() {
       await fetchCsrfCookie();
       const { data } = await http.post<{ data: Session }>('/auth/login', values);
       client.setQueryData(sessionKey, data.data);
+      void sync();
     } catch (error) {
       form.setError('root', { message: errorMessage(error) });
     }
@@ -69,6 +73,11 @@ export function LoginPage() {
             {...form.register('password')}
           />
         </Field>
+        {unsent > 0 && (
+          <p className="font-semibold text-warning">
+            {ar.outbox.login}: {unsent}
+          </p>
+        )}
         {errors.root && (
           <p role="alert" className="font-semibold text-destructive">
             {errors.root.message}

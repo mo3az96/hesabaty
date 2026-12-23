@@ -41,7 +41,7 @@ export function BackupCard() {
     <Card className="space-y-3">
       <CardTitle className="mb-0">{ar.backup.title}</CardTitle>
       <p>
-        {backups.isError
+        {backups.isLoadingError
           ? errorMessage(backups.error)
           : last
             ? `${ar.backup.last}: ${when(last)}`

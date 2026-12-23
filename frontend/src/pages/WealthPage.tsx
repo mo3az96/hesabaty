@@ -60,7 +60,7 @@ function ZakatRows() {
 export function WealthPage() {
   const summary = useSummary();
   const wealth = useWealth();
-  const failed = [summary, wealth].find((q) => q.isError);
+  const failed = [summary, wealth].find((q) => q.isLoadingError);
   if (failed) return <Failed error={failed.error} onRetry={() => void failed.refetch()} />;
   if (!summary.data || !wealth.data) return <Loading />;
 

@@ -30,7 +30,7 @@ export function Statement({
       <h2 className="mb-2 text-sm font-bold text-muted-foreground">{ar.statement.title}</h2>
       {statement.isPending ? (
         <Loading />
-      ) : statement.isError ? (
+      ) : statement.isLoadingError ? (
         <Failed error={statement.error} onRetry={() => void statement.refetch()} />
       ) : statement.data.data.length === 0 ? (
         <Nothing>{ar.statement.empty}</Nothing>

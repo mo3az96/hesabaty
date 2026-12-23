@@ -18,6 +18,13 @@ beforeEach(function (): void {
     $this->statement = fn (int $id) => $this->getJson("/api/v1/accounts/$id/statement")->assertOk();
 });
 
+it('does not count a debt that was given up as repaid', function (): void {
+    $id = ($this->open)(['is_loan' => true, 'amount' => '10000', 'account_id' => account('drawer')->id])->assertCreated()->json('data.id');
+    transfer(Account::findOrFail($id), 'drawer', '4000');
+    record('write_off', ['on' => Account::findOrFail($id), 'amount' => '6000']);
+    expect(($this->person)($id))->toMatchArray(['balance' => '0.00', 'loan' => ['amount' => '10000.00', 'repaid' => '4000.00']]);
+});
+
 /** Scenario 6. */
 it('follows a loan repaid in parts and a current account that turns around', function (): void {
     $worth = worth();

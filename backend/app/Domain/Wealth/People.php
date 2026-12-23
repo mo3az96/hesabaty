@@ -6,6 +6,7 @@ namespace App\Domain\Wealth;
 
 use App\Domain\Ledger\Balances;
 use App\Enums\AccountKind;
+use App\Enums\OperationType;
 use App\Models\Account;
 use App\Models\Movement;
 use App\Support\Decimal;
@@ -19,8 +20,9 @@ final class People
     public function all(): array
     {
         $balances = $this->balances->all();
-        $moved = Movement::query()->toBase()->whereIn('account_id', Account::query()->where('is_loan', true)->select('id')->toBase())
-            ->groupBy('account_id')->selectRaw('account_id, SUM(GREATEST(amount, 0)) AS up, -SUM(LEAST(amount, 0)) AS down')->get()->keyBy('account_id');
+        // A debt that was given up was not repaid.
+        $moved = Movement::query()->toBase()->join('operations', 'operations.id', '=', 'movements.operation_id')->whereIn('account_id', Account::query()->where('is_loan', true)->select('id')->toBase())
+            ->groupBy('account_id')->selectRaw('account_id, SUM(IF(type = ?, 0, GREATEST(amount, 0))) AS up, -SUM(IF(type = ?, 0, LEAST(amount, 0))) AS down', [OperationType::WriteOff->value, OperationType::WriteOff->value])->get()->keyBy('account_id');
         // What a loan was, whichever way it went, is told by its first movement.
         $first = Movement::query()->toBase()->whereIn('account_id', $moved->keys())->orderByDesc('date')->orderByDesc('id')->pluck('amount', 'account_id');
 

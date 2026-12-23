@@ -49,7 +49,7 @@ function useEverything() {
   });
   const queries = [useSetup(), useBootstrap(), useWealth(), months] as const;
   const [setup, data, wealth] = queries;
-  const failed = queries.find((q) => q.isError);
+  const failed = queries.find((q) => q.isLoadingError);
   return {
     failed,
     all:
@@ -179,7 +179,7 @@ function ReviewStep({ setup }: { setup: Setup }) {
   const { act, busy } = useAct();
 
   if (summary.isPending) return <Loading />;
-  if (summary.isError)
+  if (summary.isLoadingError)
     return <Failed error={summary.error} onRetry={() => void summary.refetch()} />;
 
   return (

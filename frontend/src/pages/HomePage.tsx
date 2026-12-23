@@ -6,6 +6,7 @@ import { Failed, Loading } from '@/components/States';
 import { Card, CardTitle } from '@/components/ui/card';
 import { UnpaidItems } from '@/features/month/FixedItems';
 import { Reminders } from '@/features/month/Reminders';
+import { LastUpdate } from '@/features/outbox/LastUpdate';
 import { AccountPicker } from '@/features/operations/AccountPicker';
 import { ar } from '@/i18n/ar';
 import { useBootstrap } from '@/lib/data';
@@ -22,7 +23,7 @@ export function HomePage() {
   const habits = data?.transfers ?? [];
 
   if (summary.isPending) return <Loading />;
-  if (summary.isError)
+  if (summary.isLoadingError)
     return <Failed error={summary.error} onRetry={() => void summary.refetch()} />;
 
   const { accounts, month, net_worth, week, unpaid, reminders } = summary.data;
@@ -136,6 +137,9 @@ export function HomePage() {
         </span>
         <Money value={net_worth.total} className="text-xl" />
       </Link>
+      <p className="text-center text-sm text-muted-foreground">
+        <LastUpdate />
+      </p>
     </div>
   );
 }

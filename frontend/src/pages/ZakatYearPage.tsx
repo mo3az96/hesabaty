@@ -74,7 +74,8 @@ export function ZakatYearPage() {
     queryFn: async () => (await http.get<{ data: ZakatRecord }>(`/zakat/records/${id}`)).data.data,
   });
   if (query.isPending) return <Loading />;
-  if (query.isError) return <Failed error={query.error} onRetry={() => void query.refetch()} />;
+  if (query.isLoadingError)
+    return <Failed error={query.error} onRetry={() => void query.refetch()} />;
   const record = query.data;
 
   const remove = async () => {

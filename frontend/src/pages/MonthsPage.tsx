@@ -23,7 +23,8 @@ export function MonthsPage() {
   const [editing, setEditing] = useState<Month | null>(null);
 
   if (months.isPending) return <Loading />;
-  if (months.isError) return <Failed error={months.error} onRetry={() => void months.refetch()} />;
+  if (months.isLoadingError)
+    return <Failed error={months.error} onRetry={() => void months.refetch()} />;
 
   const remove = async (month: Month) => {
     const yes = await confirm({

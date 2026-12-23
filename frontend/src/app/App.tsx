@@ -1,5 +1,5 @@
 import { DirectionProvider } from '@radix-ui/react-direction';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
 import { Toaster } from 'sonner';
 
@@ -7,6 +7,7 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { ConfirmHost } from '@/components/ConfirmHost';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { setUnauthenticatedHandler } from '@/lib/api';
+import { queryClient } from '@/lib/queryClient';
 import { sessionKey } from '@/lib/session';
 import { AddPage } from '@/pages/AddPage';
 import { EditPage } from '@/pages/EditPage';
@@ -17,6 +18,7 @@ import { LogPage } from '@/pages/LogPage';
 import { CategoriesPage, PeoplePage, UncategorisedPage, WalletsPage } from '@/pages/ManagePages';
 import { MonthsPage } from '@/pages/MonthsPage';
 import { ContributorsPage, FixedItemsPage } from '@/pages/MonthlyLists';
+import { OutboxEditPage, OutboxPage } from '@/pages/OutboxPage';
 import { PaydayPage } from '@/pages/PaydayPage';
 import { PersonPage } from '@/pages/PersonPage';
 import { PricesPage } from '@/pages/PricesPage';
@@ -28,10 +30,6 @@ import { TransferPage } from '@/pages/TransferPage';
 import { WealthPage } from '@/pages/WealthPage';
 import { ZakatPage } from '@/pages/ZakatPage';
 import { ZakatYearPage } from '@/pages/ZakatYearPage';
-
-const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: false, networkMode: 'always' } },
-});
 
 // A session that ended while the app was open leads back to the login page.
 setUnauthenticatedHandler(() => {
@@ -65,6 +63,8 @@ const router = createBrowserRouter([
       { path: '/settings/contributors', element: <ContributorsPage /> },
       { path: '/settings/fixed', element: <FixedItemsPage /> },
       { path: '/settings/months', element: <MonthsPage /> },
+      { path: '/outbox', element: <OutboxPage /> },
+      { path: '/outbox/:uuid', element: <OutboxEditPage /> },
       { path: '/reports', element: <ReportsPage /> },
       { path: '/wealth/zakat', element: <ZakatPage /> },
       { path: '/wealth/zakat/:id', element: <ZakatYearPage /> },
