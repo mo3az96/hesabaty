@@ -12,7 +12,7 @@ import { TrendChart } from '@/features/reports/TrendChart';
 import { WorthTrend } from '@/features/reports/WorthTrend';
 import { ar } from '@/i18n/ar';
 import { http } from '@/lib/api';
-import { dayName } from '@/lib/dates';
+import { fullDate } from '@/lib/dates';
 import { formatAmount, isNegative, isPositive, subtract } from '@/lib/money';
 import type { MonthReport } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -110,7 +110,7 @@ function Weeks({ weeks }: { weeks: MonthReport['weeks'] }) {
       <Bars
         bars={weeks.map((w) => ({
           key: w.start,
-          label: `${dayName(w.start)} - ${dayName(w.end)}`,
+          label: `${fullDate(w.start)} - ${fullDate(w.end)}`,
           value: w.spent,
           note: w.budget && (
             <>

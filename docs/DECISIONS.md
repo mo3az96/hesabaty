@@ -47,6 +47,8 @@
 - An account can be archived only at zero balance. Built-in household accounts and automatic categories can only be renamed.
 
 ## Months and the household
+- "Today" and "yesterday" are for what has happened: the history, statements, prices. Weeks, month starts and project deposits are plans
+  and ranges, so they show the date.
 - The month's label follows its start date; a payday after the 15th names the following month. The payday reminder uses the same rule.
 - Until the next month starts, the last week stretches to today, because a late payday leaves those days in the old month.
 - A short week's default share is rounded to whole pounds: it is cash.

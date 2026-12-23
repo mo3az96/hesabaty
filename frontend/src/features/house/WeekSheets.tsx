@@ -12,7 +12,7 @@ import { ar } from '@/i18n/ar';
 import { useAct } from '@/lib/act';
 import { http } from '@/lib/api';
 import { askingFirst } from '@/lib/data';
-import { dayName } from '@/lib/dates';
+import { fullDate } from '@/lib/dates';
 import { finished, formatPlain, isPositive } from '@/lib/money';
 import type { Household, HouseWeek } from '@/lib/types';
 import { newUuid } from '@/lib/uuid';
@@ -111,7 +111,7 @@ export function WeekBudgetSheet({ week, onClose }: { week: HouseWeek; onClose: (
   };
 
   return (
-    <Sheet title={`${ar.house.weekBudget} ${dayName(week.start)}`} onClose={onClose}>
+    <Sheet title={`${ar.house.weekBudget} ${fullDate(week.start)}`} onClose={onClose}>
       <form
         className="space-y-4"
         onSubmit={(event) => {

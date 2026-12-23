@@ -16,7 +16,7 @@ import { ConfirmSheet } from '@/features/operations/ConfirmSheet';
 import { OperationList } from '@/features/operations/OperationList';
 import { ar } from '@/i18n/ar';
 import { http } from '@/lib/api';
-import { dayName } from '@/lib/dates';
+import { fullDate } from '@/lib/dates';
 import { formatAmount, isNegative, isPositive } from '@/lib/money';
 import type { Bootstrap, Household, HouseWeek, Operation } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -133,7 +133,7 @@ function Plan({ house }: { house: Household }) {
               )}
             >
               <span>
-                {dayName(week.start)}
+                {fullDate(week.start)}
                 {week.days < 7 && (
                   <span className="text-sm text-muted-foreground">
                     {' '}
@@ -212,7 +212,7 @@ function House({ house, data }: { house: Household; data: Bootstrap }) {
           <p className="text-center text-sm font-bold text-muted-foreground">
             {ar.house.week} {index + 1} {ar.house.of} {house.weeks.length}
             <span className="block font-semibold">
-              {dayName(week.start)} - {dayName(week.end)}
+              {fullDate(week.start)} - {fullDate(week.end)}
             </span>
           </p>
           <Step

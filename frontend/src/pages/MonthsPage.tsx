@@ -11,7 +11,7 @@ import { ar } from '@/i18n/ar';
 import { useAct } from '@/lib/act';
 import { http } from '@/lib/api';
 import { confirm } from '@/lib/confirm';
-import { dayName, today } from '@/lib/dates';
+import { fullDate, today } from '@/lib/dates';
 import type { Month } from '@/lib/types';
 
 export function MonthsPage() {
@@ -53,7 +53,7 @@ export function MonthsPage() {
               >
                 <span className="font-semibold">{month.label}</span>
                 <span className="text-sm text-muted-foreground">
-                  {ar.months.start} {dayName(month.start_date)}
+                  {ar.months.start} {fullDate(month.start_date)}
                 </span>
               </button>
             </li>

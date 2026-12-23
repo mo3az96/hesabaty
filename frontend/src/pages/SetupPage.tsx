@@ -24,7 +24,7 @@ import { ar } from '@/i18n/ar';
 import { useAct } from '@/lib/act';
 import { http } from '@/lib/api';
 import { useBootstrap, useSetup, useWealth } from '@/lib/data';
-import { dayName, monthName } from '@/lib/dates';
+import { fullDate, monthName } from '@/lib/dates';
 import { useSummary } from '@/lib/summary';
 import type { Bootstrap, Month, Setup, Wealth } from '@/lib/types';
 
@@ -144,7 +144,7 @@ function DateStep({ setup, months, onSaved }: Everything & { onSaved: () => void
         {months.length > 0 ? (
           <Link to="/settings/months" className="flex min-h-11 items-center justify-between">
             <span className="font-semibold">{months.at(-1)!.label}</span>
-            <span className="text-muted-foreground">{dayName(months.at(-1)!.start_date)}</span>
+            <span className="text-muted-foreground">{fullDate(months.at(-1)!.start_date)}</span>
           </Link>
         ) : (
           <>

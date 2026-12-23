@@ -17,7 +17,7 @@ import { ar } from '@/i18n/ar';
 import { useAct } from '@/lib/act';
 import { http } from '@/lib/api';
 import { saveOperation, useWealth } from '@/lib/data';
-import { dayName, today } from '@/lib/dates';
+import { dayName, fullDate, today } from '@/lib/dates';
 import { finished, formatPlain, isPositive } from '@/lib/money';
 import { usualWallet } from '@/lib/wallets';
 import type { Account } from '@/lib/types';
@@ -182,10 +182,10 @@ export function ProjectPage() {
                   {deposits.map((d, i) => (
                     <li key={i} className="flex justify-between gap-3 py-2">
                       <span>
-                        <span className="block font-semibold">{dayName(d.date)}</span>
+                        <span className="block font-semibold">{fullDate(d.date)}</span>
                         <span className="text-sm text-muted-foreground">
                           {d.earns_from <= today() ? ar.project.earnsSince : ar.project.earnsFrom}{' '}
-                          {dayName(d.earns_from)}
+                          {fullDate(d.earns_from)}
                         </span>
                       </span>
                       <Money value={d.amount} />
