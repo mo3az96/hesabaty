@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\Scope;
+use App\Models\Category;
 use App\Models\Contributor;
 use App\Models\Month;
 use App\Models\Operation;
@@ -49,6 +50,40 @@ it('saves a whole payday at once, or nothing of it', function (): void {
     $count = Operation::count();
     $this->postJson('/api/v1/payday', [...$input, 'uuid' => (string) Str::uuid(), 'date' => '2027-01-02', 'savings' => '900000'])->assertStatus(409)->assertJsonPath('kind', 'negative_balance');
     expect(Operation::count())->toBe($count)->and(Month::count())->toBe(1)->and(balance('drawer'))->toBe('45000.00');
+});
+
+it('asks before a second salary in the same month', function (): void {
+    $pay = fn (array $more = []) => $this->postJson('/api/v1/payday', ['uuid' => (string) Str::uuid(), 'date' => '2027-01-01', 'account_id' => account('drawer')->id, 'salary' => '12000', ...$more]);
+    $first = ['uuid' => (string) Str::uuid(), 'start_month' => true];
+    $pay($first)->assertNoContent();
+    // The same one again is harmless: nothing to ask, nothing added.
+    $pay($first)->assertNoContent();
+    expect(balance('drawer'))->toBe('52000.00');
+
+    $second = ['uuid' => (string) Str::uuid(), 'date' => '2027-01-02'];
+    $pay($second)->assertStatus(409)->assertJsonPath('kind', 'second_salary')->assertJsonPath('warnings', ["\u{2066}12,000\u{2069} جنيه يوم 1 يناير 2027"]);
+    // Starting the month on a day that already starts it is the same month.
+    $pay(['start_month' => true])->assertStatus(409)->assertJsonPath('kind', 'second_salary');
+    // Showing the balances first asks nothing.
+    $this->postJson('/api/v1/payday/preview', [...$second, 'account_id' => account('drawer')->id, 'salary' => '12000'])->assertOk();
+    expect(balance('drawer'))->toBe('52000.00')->and(Operation::where('type', 'income')->count())->toBe(1);
+
+    $pay([...$second, 'accept_second_salary' => true])->assertNoContent();
+    $pay($second)->assertNoContent();
+    expect(balance('drawer'))->toBe('64000.00');
+
+    // A new month has none yet. One entered by hand as an income counts as well.
+    $this->travelTo('2027-01-28 10:00');
+    $pay(['date' => '2027-01-28', 'start_month' => true])->assertNoContent();
+    expect(Month::count())->toBe(2)->and(balance('drawer'))->toBe('76000.00');
+    $this->travelTo('2027-03-01 10:00');
+    Month::create(['start_date' => '2027-02-27', 'label' => 'x']);
+    record('income', ['on' => 'savings', 'amount' => '500', 'date' => '2027-02-28', 'category_id' => Category::where('system_key', Category::SALARY)->sole()->id]);
+    $pay(['date' => '2027-03-01'])->assertStatus(409)->assertJsonPath('warnings', ["\u{2066}500\u{2069} جنيه يوم 28 فبراير 2027"]);
+    // Refused with a new month, it leaves no month behind.
+    record('income', ['on' => 'savings', 'amount' => '600', 'date' => '2027-03-01', 'category_id' => Category::where('system_key', Category::SALARY)->sole()->id]);
+    $pay(['date' => '2027-03-01', 'start_month' => true])->assertStatus(409)->assertJsonPath('warnings', ["\u{2066}600\u{2069} جنيه يوم 1 مارس 2027"]);
+    expect(Month::count())->toBe(3);
 });
 
 /** Scenario 3. */

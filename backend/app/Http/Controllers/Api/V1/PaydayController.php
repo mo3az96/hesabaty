@@ -31,7 +31,7 @@ final class PaydayController extends Controller
 
     public function store(PaydayRequest $request): Response
     {
-        $this->payday->save($request->validated(), $request->boolean('accept_negative'));
+        $this->payday->save($request->validated(), $request->boolean('accept_negative'), $request->boolean('accept_second_salary'));
 
         return response()->noContent();
     }

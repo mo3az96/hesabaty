@@ -236,6 +236,8 @@ export const ar = {
     startMonth: 'ابدأ شهر جديد من اليوم ده',
     after: 'بعد الحفظ هيبقى',
     save: 'سجّل القبض',
+    secondTitle: 'فيه مرتب متسجل في الشهر ده',
+    saveSecond: 'سجّل مرتب تاني',
   },
   setup: {
     title: 'أرصدة البداية',

@@ -76,7 +76,9 @@ function PaydayForm({ data, defaults }: { data: Bootstrap; defaults: Defaults })
 
   const save = async () => {
     const saved = await act(() =>
-      askingFirst((accept_negative) => http.post('/payday', { ...body, accept_negative })),
+      askingFirst((accept_negative, accept_second_salary) =>
+        http.post('/payday', { ...body, accept_negative, accept_second_salary }),
+      ),
     );
     if (!saved) return;
     toast.success(ar.common.saved);

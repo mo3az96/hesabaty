@@ -50,6 +50,7 @@ return [
     'cannot_archive' => 'ده التطبيق محتاجه، مينفعش يتشال',
     'archive_not_empty' => 'لازم الرصيد يبقى صفر الأول',
     'salary' => 'مرتب',
+    'salary_exists' => ':amount يوم :date',
     'week_unknown' => 'الأسبوع ده مش موجود',
     'month_taken' => 'فيه شهر بيبدأ في اليوم ده',
     'stale' => 'العملية اتعدلت من مكان تاني. افتحها من جديد',

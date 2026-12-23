@@ -13,8 +13,10 @@ use App\Enums\OperationType as T;
 use App\Models\Account;
 use App\Models\Category;
 use App\Models\Operation;
+use App\Support\Amount;
 use App\Support\Decimal;
 use Brick\Math\BigDecimal;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Ramsey\Uuid\Uuid;
 
@@ -27,9 +29,9 @@ final class Payday
      * @param  array{uuid: string, date: string, account_id: int, salary: string, contribution?: string|null, savings?: string|null, pocket?: string|null, start_month?: bool}  $input
      * @return list<Operation>
      */
-    public function save(array $input, bool $acceptNegative = false): array
+    public function save(array $input, bool $acceptNegative = false, bool $acceptSecond = false): array
     {
-        return DB::transaction(function () use ($input, $acceptNegative): array {
+        return DB::transaction(function () use ($input, $acceptNegative, $acceptSecond): array {
             $chart = Chart::locked();
             $wallet = $input['account_id'];
             $step = fn (string $name, T $type, array $more): OperationData => OperationData::from([
@@ -50,9 +52,36 @@ final class Payday
             if ($input['start_month'] ?? false) {
                 $this->months->start($input['date']);
             }
+            // After the month is settled, so a new one starts without a salary. A repeated send is not a second salary.
+            if (! $acceptSecond && Operation::withTrashed()->where('uuid', $steps[0]->uuid)->doesntExist()) {
+                $this->refuseSecond($input['date'], $chart);
+            }
 
             return $this->ledger->recordTogether($steps, $acceptNegative);
         });
+    }
+
+    /** Any salary counts, also one entered as an ordinary income. */
+    private function refuseSecond(string $date, Chart $chart): void
+    {
+        $month = $this->months->on($date);
+        if ($month === null) {
+            return;
+        }
+        $found = $this->salaries()->where('date', '>=', $month->start_date->format('Y-m-d'))
+            ->when($this->months->lastDay($month), fn (Builder $query, string $last) => $query->where('date', '<=', $last))->orderBy('date')->get();
+        if ($found->isNotEmpty()) {
+            throw new SecondSalary($found->map(fn (Operation $o): string => __('ledger.salary_exists', [
+                'amount' => Amount::text(Decimal::money($o->payload['amount']), $chart->account($o->payload['account_id'])->currency),
+                'date' => $o->date->locale('ar')->translatedFormat('j F Y'),
+            ]))->values()->all());
+        }
+    }
+
+    /** @return Builder<Operation> */
+    private function salaries(): Builder
+    {
+        return Operation::query()->where('type', T::Income)->whereIn('category_id', Category::query()->select('id')->where('system_key', Category::SALARY));
     }
 
     /**
@@ -66,7 +95,7 @@ final class Payday
         DB::beginTransaction();
         try {
             $after = [];
-            foreach ($this->save($input, acceptNegative: true) as $operation) {
+            foreach ($this->save($input, acceptNegative: true, acceptSecond: true) as $operation) {
                 foreach ($operation->movements()->pluck('account_id') as $id) {
                     $after[$id] = $this->balances->of($id);
                 }
@@ -81,8 +110,7 @@ final class Payday
     /** The last salary, to start from. */
     public function lastSalary(): ?string
     {
-        $salary = Operation::query()->where('type', T::Income)->orderByDesc('date')->orderByDesc('id')
-            ->whereIn('category_id', Category::query()->select('id')->where('system_key', Category::SALARY))->first();
+        $salary = $this->salaries()->orderByDesc('date')->orderByDesc('id')->first();
 
         return isset($salary->payload['amount']) ? (string) Decimal::money($salary->payload['amount']) : null;
     }

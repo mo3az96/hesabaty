@@ -57,21 +57,31 @@ export async function saveOperation(
   });
 }
 
-/** Runs a save, and again with consent if it would take a wallet below zero. Null means the user said no. */
+const questions = {
+  negative_balance: { title: ar.entry.negativeTitle, action: ar.common.continueAnyway },
+  second_salary: { title: ar.payday.secondTitle, action: ar.payday.saveSecond },
+};
+
+/**
+ * Runs a save, and again with consent when the server asks: about a wallet going below zero, or a month's second salary.
+ * Null means the user said no.
+ */
 export async function askingFirst<T>(
-  send: (accept_negative: boolean) => Promise<T>,
+  send: (accept_negative: boolean, accept_second_salary: boolean) => Promise<T>,
 ): Promise<T | null> {
-  try {
-    return await send(false);
-  } catch (error) {
-    const body = errorBody(error) as { kind?: string; warnings?: string[] };
-    if (!(error instanceof AxiosError) || body.kind !== 'negative_balance') throw error;
-    const yes = await confirm({
-      title: ar.entry.negativeTitle,
-      lines: body.warnings ?? [],
-      action: ar.common.continueAnyway,
-    });
-    return yes ? send(true) : null;
+  const accepted = { negative_balance: false, second_salary: false };
+  for (;;) {
+    try {
+      return await send(accepted.negative_balance, accepted.second_salary);
+    } catch (error) {
+      const body = errorBody(error) as { kind?: string; warnings?: string[] };
+      const kind = body.kind as keyof typeof questions;
+      // Asked once each: what is refused after a yes is an error.
+      if (!(error instanceof AxiosError) || !(kind in questions) || accepted[kind]) throw error;
+      const yes = await confirm({ ...questions[kind], lines: body.warnings ?? [] });
+      if (!yes) return null;
+      accepted[kind] = true;
+    }
   }
 }
 

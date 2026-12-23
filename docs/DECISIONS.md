@@ -59,6 +59,8 @@
 - My contribution is recognised from my transfers to the household, wherever they were entered. Expected contributions use today's
   list and amounts, also when looking at an old month.
 - The weekly budget has no built-in default (this repository is public); the household screen asks for it.
+- A payday in a month that already has a salary, by any screen, is refused with 409 `second_salary` until it is repeated with consent.
+  With "start a new month" the month is the one that starts that day.
 - Payday is several operations saved in one transaction, with UUIDs derived from the form's, so sending it twice changes nothing.
 
 ## Opening balances and wealth

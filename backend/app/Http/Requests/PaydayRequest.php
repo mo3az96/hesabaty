@@ -31,6 +31,7 @@ class PaydayRequest extends FormRequest
             'pocket' => ['nullable', new DecimalString],
             'start_month' => ['boolean'],
             'accept_negative' => ['boolean'],
+            'accept_second_salary' => ['boolean'],
         ];
     }
 }
