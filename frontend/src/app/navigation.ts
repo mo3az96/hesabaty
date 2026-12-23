@@ -23,5 +23,6 @@ export const tabs: Tab[] = [
   { path: '/reports', label: ar.nav.reports, icon: ChartColumn },
 ];
 
-/** The add button sits among the tabs, after this many of them. */
-export const TABS_BEFORE_ADD = 2;
+/** On the phone the add button is in the middle of the bar, and the reports are in the header. */
+const inBar = tabs.filter((tab) => tab.path !== '/reports');
+export const barTabs = { before: inBar.slice(0, 2), after: inBar.slice(2) };

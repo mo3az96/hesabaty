@@ -1,7 +1,7 @@
-import { Plus, Settings } from 'lucide-react';
+import { ChartColumn, Plus, Settings } from 'lucide-react';
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 
-import { type Tab, tabs, TABS_BEFORE_ADD } from '@/app/navigation';
+import { type Tab, barTabs, tabs } from '@/app/navigation';
 import { Failed, Loading } from '@/components/States';
 import { StatusBar } from '@/features/outbox/StatusBar';
 import { ar } from '@/i18n/ar';
@@ -11,18 +11,17 @@ import { cn } from '@/lib/utils';
 const focus =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
 
+const slot = cn(
+  'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg text-xs font-bold',
+  focus,
+);
+
 function BarTab({ path, label, icon: Icon }: Tab) {
   return (
     <NavLink
       to={path}
       end={path === '/'}
-      className={({ isActive }) =>
-        cn(
-          'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg text-xs font-bold',
-          focus,
-          isActive ? 'text-primary' : 'text-muted-foreground',
-        )
-      }
+      className={({ isActive }) => cn(slot, isActive ? 'text-primary' : 'text-muted-foreground')}
     >
       <Icon className="size-6" />
       <span className="max-w-full truncate">{label}</span>
@@ -36,17 +35,20 @@ function BottomBar() {
       aria-label={ar.nav.label}
       className="fixed inset-x-0 bottom-0 z-30 flex h-[var(--bottom-nav)] border-t bg-card px-1 pb-[env(safe-area-inset-bottom)] md:hidden"
     >
-      {tabs.slice(0, TABS_BEFORE_ADD).map((tab) => (
+      {barTabs.before.map((tab) => (
         <BarTab key={tab.path} {...tab} />
       ))}
-      <Link
+      <NavLink
         to="/add"
-        aria-label={ar.nav.add}
-        className="mx-1 flex size-14 shrink-0 -translate-y-3 items-center justify-center self-start rounded-full bg-primary text-primary-foreground ring-4 ring-background focus-visible:outline-none focus-visible:ring-ring"
+        className={({ isActive }) => cn(slot, isActive ? 'text-primary' : 'text-muted-foreground')}
       >
-        <Plus className="size-7" strokeWidth={2.5} />
-      </Link>
-      {tabs.slice(TABS_BEFORE_ADD).map((tab) => (
+        {/* A little larger than the icons beside it, but it takes the same room, so all of them line up. */}
+        <span className="-my-0.5 flex size-7 items-center justify-center rounded-[0.5rem] bg-primary text-primary-foreground">
+          <Plus className="size-5" strokeWidth={2.5} />
+        </span>
+        <span className="max-w-full truncate">{ar.nav.add}</span>
+      </NavLink>
+      {barTabs.after.map((tab) => (
         <BarTab key={tab.path} {...tab} />
       ))}
     </nav>
@@ -144,16 +146,29 @@ export function AppLayout() {
                       ? ar.zakat.title
                       : ar.common.edit)}
             </h1>
-            <Link
-              to="/settings"
-              aria-label={ar.nav.settings}
-              className={cn(
-                'flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted md:hidden',
-                focus,
-              )}
-            >
-              <Settings className="size-6" />
-            </Link>
+            <nav aria-label={ar.nav.more} className="-me-2 flex md:hidden">
+              {(
+                [
+                  ['/reports', ar.nav.reports, ChartColumn],
+                  ['/settings', ar.nav.settings, Settings],
+                ] as const
+              ).map(([path, label, Icon]) => (
+                <NavLink
+                  key={path}
+                  to={path}
+                  aria-label={label}
+                  className={({ isActive }) =>
+                    cn(
+                      'flex size-11 items-center justify-center rounded-lg hover:bg-muted',
+                      focus,
+                      isActive ? 'text-primary' : 'text-muted-foreground',
+                    )
+                  }
+                >
+                  <Icon className="size-6" />
+                </NavLink>
+              ))}
+            </nav>
           </div>
         </header>
         <main className="mx-auto max-w-2xl px-4 pt-1">

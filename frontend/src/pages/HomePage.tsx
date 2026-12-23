@@ -14,6 +14,7 @@ import { useBootstrap } from '@/lib/data';
 import { isNegative } from '@/lib/money';
 import { useSummary } from '@/lib/summary';
 import type { Account } from '@/lib/types';
+import { cn } from '@/lib/utils';
 
 const action =
   'flex min-h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg px-2 text-center font-bold leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-5 [&_svg]:shrink-0';
@@ -101,10 +102,26 @@ export function HomePage() {
         ))}
       </div>
 
-      <Card>
+      <Card className={cn('relative', month && 'hover:bg-accent/50')}>
         <div className="flex items-start justify-between">
-          <CardTitle>{month ? month.label : ar.home.month}</CardTitle>
-          <Link to="/payday" className="-mt-2.5 flex h-11 items-center px-2 font-bold text-primary">
+          <CardTitle>
+            {month ? (
+              // The whole card is this link; payday lies above it.
+              <Link
+                to="/reports"
+                aria-label={`${ar.nav.reports}، ${month.label}`}
+                className="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+              >
+                {month.label}
+              </Link>
+            ) : (
+              ar.home.month
+            )}
+          </CardTitle>
+          <Link
+            to="/payday"
+            className="relative z-10 -mt-2.5 flex h-11 items-center px-2 font-bold text-primary"
+          >
             {ar.payday.title}
           </Link>
         </div>

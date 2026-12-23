@@ -4,6 +4,7 @@ export const ar = {
   currency: { EGP: 'ج', USD: '$' },
   nav: {
     label: 'التنقل',
+    more: 'التقارير والإعدادات',
     home: 'الرئيسية',
     house: 'البيت',
     log: 'السجل',

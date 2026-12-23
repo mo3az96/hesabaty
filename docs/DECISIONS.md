@@ -44,6 +44,7 @@
 - After a new entry is saved the form starts over: today, the usual wallet, details closed. A date other than today is written above the
   save button.
 - Description, category and person are matched after folding Arabic letters (hamza, taa marbuta, yaa) in search and suggestions.
+- On the phone the bar has five equal places with "add" in the middle; the reports open from the header, or by tapping the month's card.
 - An account can be archived only at zero balance. Built-in household accounts and automatic categories can only be renamed.
 
 ## Months and the household
