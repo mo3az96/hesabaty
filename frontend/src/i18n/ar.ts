@@ -61,7 +61,7 @@ export const ar = {
     expense: 'مصروف',
     left: 'الباقي',
     houseWeek: 'باقي أسبوع البيت',
-    netWorth: 'المدخرات كلها',
+    netWorth: 'كل فلوسي',
     missingPrices: 'ناقص سعر، فالرقم مش كامل',
   },
   entry: {
@@ -166,7 +166,7 @@ export const ar = {
     project_withdrawal: 'سحب من المشروع',
   },
   wealth: {
-    total: 'المدخرات كلها',
+    total: 'كل فلوسي',
     lines: {
       wallets: 'محافظ',
       savings: 'مدخرات الحساب',
@@ -178,7 +178,7 @@ export const ar = {
       people: 'ناس',
       assets: 'أرض وممتلكات',
     },
-    houseNote: 'فلوس البيت مش محسوبة في مدخراتك',
+    houseNote: 'فلوس البيت مش محسوبة في «كل فلوسي»',
   },
   house: {
     left: 'باقي الأسبوع ده',
@@ -425,7 +425,7 @@ export const ar = {
     share: 'نصيبك %',
     mine: 'نصيبك يساوي',
     date: 'تاريخ التقييم',
-    removeTitle: 'تشيلها من مدخراتك؟',
+    removeTitle: 'تشيلها من «كل فلوسي»؟',
     history: 'التقييمات اللي فاتت',
   },
   backup: {
@@ -491,7 +491,7 @@ export const ar = {
     allCategorised: 'كل المصاريف متصنفة',
     lists: 'القوايم',
     dollar: 'سعر الدولار',
-    dollarHint: 'بيتستخدم في التحويل وحساب الثروة',
+    dollarHint: 'بيتستخدم في التحويل وحساب «كل فلوسي»',
     updated: 'آخر تحديث',
     newName: 'اسم جديد',
     name: 'الاسم',
@@ -550,8 +550,8 @@ export const ar = {
     variable: 'مصاريف متغيرة',
     weeks: 'أسبوع بأسبوع',
     over: 'زيادة',
-    worth: 'المدخرات',
-    worthHint: 'التطبيق بيسجّل مدخراتك أول كل شهر، والرسم هيظهر من الشهر الجاي',
+    worth: 'كل فلوسي',
+    worthHint: 'التطبيق بيسجّل «كل فلوسي» أول كل شهر، والرسم هيظهر من الشهر الجاي',
     more: 'زادت',
     less: 'قلّت',
     since: 'من',
