@@ -36,6 +36,13 @@
   409 `stale`.
 - Net worth names any missing price instead of counting that asset as zero in silence.
 
+## Daily entry
+- The server writes the sentence shown before a transfer (`Explain`), from the same rules that save it, so the two cannot disagree.
+- A category given to a description once is suggested from then on, even if a later entry was saved without one.
+- Description, category and person are matched after folding Arabic letters (hamza, taa marbuta, yaa) in search and suggestions.
+- An account can be archived only at zero balance. Built-in household accounts and automatic categories can only be renamed.
+- The dollar rate is typed in settings until automatic prices arrive in sprint 5.
+
 ## Security
 - Sign-in is limited to 5 failures per address in 15 minutes. There is no limit across addresses: it would let a stranger lock the
   owner out.

@@ -5,13 +5,20 @@ import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { Toaster } from 'sonner';
 
 import { AppLayout } from '@/components/layout/AppLayout';
+import { ConfirmHost } from '@/components/ConfirmHost';
 import { Empty } from '@/components/States';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { ar } from '@/i18n/ar';
 import { setUnauthenticatedHandler } from '@/lib/api';
 import { sessionKey } from '@/lib/session';
+import { AddPage } from '@/pages/AddPage';
+import { EditPage } from '@/pages/EditPage';
 import { HomePage } from '@/pages/HomePage';
+import { LogPage } from '@/pages/LogPage';
+import { CategoriesPage, PeoplePage, UncategorisedPage, WalletsPage } from '@/pages/ManagePages';
 import { SettingsPage } from '@/pages/SettingsPage';
+import { TransferPage } from '@/pages/TransferPage';
+import { WealthPage } from '@/pages/WealthPage';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, networkMode: 'always' } },
@@ -31,7 +38,16 @@ const router = createBrowserRouter([
     children: [
       { path: '/', element: <HomePage /> },
       { path: '/settings', element: <SettingsPage /> },
-      ...['/house', '/log', '/wealth', '/reports', '/add'].map((path) => ({ path, element: soon })),
+      { path: '/add', element: <AddPage /> },
+      { path: '/transfer', element: <TransferPage /> },
+      { path: '/edit/:id', element: <EditPage /> },
+      { path: '/log', element: <LogPage /> },
+      { path: '/wealth', element: <WealthPage /> },
+      { path: '/uncategorised', element: <UncategorisedPage /> },
+      { path: '/settings/wallets', element: <WalletsPage /> },
+      { path: '/settings/categories', element: <CategoriesPage /> },
+      { path: '/settings/people', element: <PeoplePage /> },
+      ...['/house', '/reports'].map((path) => ({ path, element: soon })),
     ],
   },
   { path: '*', element: <Navigate to="/" replace /> },
@@ -42,6 +58,7 @@ export function App() {
     <DirectionProvider dir="rtl">
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
+        <ConfirmHost />
         <Toaster
           position="top-center"
           dir="rtl"

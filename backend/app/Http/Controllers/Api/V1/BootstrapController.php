@@ -28,6 +28,8 @@ final class BootstrapController extends Controller
             'accounts' => Account::query()->orderBy('sort')->orderBy('id')->get()->map(fn (Account $a): AccountResource => new AccountResource($a, $all[$a->id] ?? null)),
             'categories' => Category::query()->orderBy('sort')->orderBy('id')->get()->map(fn (Category $c): array => [
                 'id' => $c->id, 'name' => $c->name, 'direction' => $c->direction->value, 'archived' => $c->archived_at !== null, 'fixed' => $c->isFixed(),
+                // Given by the app to its own entries, so not offered when typing one.
+                'automatic' => $c->isFixed() && $c->system_key !== Category::SALARY,
             ]),
             'people' => Person::query()->orderBy('name')->get()->map(fn (Person $p): array => ['id' => $p->id, 'name' => $p->name, 'archived' => $p->archived_at !== null]),
             'usd' => $usd ? ['value' => (string) $usd->value, 'at' => $usd->effective_at->toIso8601String()] : null,

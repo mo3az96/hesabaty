@@ -1,0 +1,348 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { ChevronDown } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import { toast } from 'sonner';
+
+import { AmountInput } from '@/components/AmountInput';
+import { Chip, Segmented } from '@/components/Choice';
+import { Field } from '@/components/Field';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { selectClass } from '@/components/ui/select';
+import { ar } from '@/i18n/ar';
+import { errorBody, errorMessage } from '@/lib/api';
+import { searchKey } from '@/lib/arabic';
+import { refresh, saveOperation, useDelete } from '@/lib/data';
+import { today } from '@/lib/dates';
+import { finished, formatAmount, formatPlain, isPositive } from '@/lib/money';
+import type { Account, Bootstrap, EntryType, KnownDescription, Operation } from '@/lib/types';
+import { newUuid } from '@/lib/uuid';
+
+const SUGGESTIONS = 5;
+
+function defaultAccount(accounts: Account[], type: EntryType): number | null {
+  const key = { expense: 'pocket', house_expense: 'house_week', income: 'drawer' }[type];
+  return (accounts.find((a) => a.key === key && !a.archived) ?? null)?.id ?? null;
+}
+
+/** An expense, a household expense or an income. The most used screen: an amount and a few letters are enough. */
+export function EntryForm({
+  data,
+  kind,
+  editing,
+  onSaved,
+}: {
+  data: Bootstrap;
+  kind: 'expense' | 'income';
+  editing?: Operation;
+  onSaved?: () => void;
+}) {
+  const client = useQueryClient();
+  const remove = useDelete();
+  const amountRef = useRef<HTMLInputElement>(null);
+  const [type, setType] = useState<EntryType>((editing?.type as EntryType | undefined) ?? kind);
+  const [uuid, setUuid] = useState(newUuid);
+  const [amount, setAmount] = useState(formatPlain(editing?.input.amount));
+  const [description, setDescription] = useState(editing?.description ?? '');
+  const [picked, setPicked] = useState(!!editing);
+  const [categoryId, setCategoryId] = useState(editing?.category_id ?? null);
+  const [accountId, setAccountId] = useState(
+    editing?.input.account_id ?? defaultAccount(data.accounts, type),
+  );
+  const [personId, setPersonId] = useState(editing?.person_id ?? null);
+  const [date, setDate] = useState(editing?.date ?? today());
+  const [note, setNote] = useState(editing?.note ?? '');
+  const [rate, setRate] = useState(formatPlain(editing?.input.rate));
+  const [more, setMore] = useState(
+    !!editing && !!(editing.note || editing.person_id || editing.date !== today()),
+  );
+  const [errors, setErrors] = useState<Record<string, string[]>>({});
+  const [busy, setBusy] = useState(false);
+
+  const account = data.accounts.find((a) => a.id === accountId);
+  const direction = type === 'income' ? 'income' : 'expense';
+  const categories = data.categories.filter(
+    (c) => c.direction === direction && (!c.archived || c.id === categoryId),
+  );
+  const wallets = data.accounts.filter(
+    (a) =>
+      (!a.archived || a.id === accountId) &&
+      (a.kind === 'wallet' ||
+        a.kind === 'savings' ||
+        (type === 'house_expense' && a.kind === 'house')),
+  );
+  if (type === 'house_expense')
+    wallets.sort((a, b) => Number(b.kind === 'house') - Number(a.kind === 'house'));
+  const payers =
+    type === 'expense'
+      ? data.accounts.filter((a) => a.kind === 'person' && (!a.archived || a.id === accountId))
+      : [];
+
+  const known = useMemo(
+    () => data.descriptions.filter((d) => d.type === type),
+    [data.descriptions, type],
+  );
+  const typed = searchKey(description);
+  const exact = known.find((d) => searchKey(d.description) === typed);
+  const suggestions = picked
+    ? []
+    : known
+        .map((d) => ({ d, at: searchKey(d.description).indexOf(typed) }))
+        .filter(({ d, at }) => at >= 0 && d !== exact)
+        .sort((a, b) => Number(a.at > 0) - Number(b.at > 0))
+        .slice(0, SUGGESTIONS)
+        .map(({ d }) => d);
+
+  const changeType = (next: EntryType) => {
+    setType(next);
+    setAccountId(defaultAccount(data.accounts, next));
+    setErrors({});
+  };
+
+  const pick = (choice: KnownDescription) => {
+    setDescription(choice.description);
+    setPicked(true);
+    setCategoryId(choice.category_id);
+    setPersonId(choice.person_id);
+    if ([...wallets, ...payers].some((a) => a.id === choice.account_id && !a.archived))
+      setAccountId(choice.account_id);
+  };
+
+  // A description typed in full brings back its category too, unless one was chosen by hand.
+  const learned = categoryId === null && !editing ? (exact?.category_id ?? null) : null;
+
+  const submit = async () => {
+    setBusy(true);
+    setErrors({});
+    try {
+      const saved = await saveOperation(
+        {
+          uuid,
+          type,
+          amount: finished(amount),
+          description: description.trim(),
+          category_id: categoryId ?? learned,
+          account_id: accountId,
+          person_id: personId,
+          date,
+          note: note.trim() || null,
+          rate: account?.currency === 'USD' ? finished(rate) || null : null,
+        },
+        editing,
+      );
+      if (!saved) return;
+      void refresh(client);
+      if (editing) {
+        toast.success(ar.common.saved);
+      } else {
+        setUuid(newUuid());
+        setAmount('');
+        setDescription('');
+        setPicked(false);
+        setCategoryId(null);
+        setPersonId(null);
+        setNote('');
+        amountRef.current?.focus();
+        toast.success(
+          `${ar.common.saved}: ${saved.description ?? ''} ${formatAmount(finished(amount))}`,
+          {
+            action: { label: ar.common.undo, onClick: () => void remove(saved) },
+          },
+        );
+      }
+      onSaved?.();
+    } catch (error) {
+      setErrors(errorBody(error).errors ?? {});
+      toast.error(errorMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const needsDescription = type !== 'income';
+  const ready =
+    isPositive(amount) && accountId !== null && (!needsDescription || description.trim() !== '');
+
+  return (
+    <form
+      className="space-y-4"
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (ready && !busy) void submit();
+      }}
+    >
+      {type !== 'income' && (
+        <Segmented
+          label={ar.entry.scope}
+          options={[
+            ['expense', ar.entry.personal],
+            ['house_expense', ar.entry.household],
+          ]}
+          value={type}
+          onChange={changeType}
+        />
+      )}
+
+      <Field id="amount" label={ar.entry.amount} error={errors.amount?.[0]}>
+        <AmountInput
+          id="amount"
+          ref={amountRef}
+          big
+          autoFocus={!editing}
+          value={amount}
+          onChange={setAmount}
+          invalid={!!errors.amount}
+        />
+        {exact?.amount && !amount && (
+          <Chip onClick={() => setAmount(formatPlain(exact.amount))}>
+            {ar.entry.lastAmount} {formatAmount(exact.amount)}
+          </Chip>
+        )}
+      </Field>
+
+      <Field
+        id="description"
+        label={type === 'income' ? ar.entry.incomeDescription : ar.entry.description}
+        error={errors.description?.[0]}
+      >
+        <Input
+          id="description"
+          autoComplete="off"
+          enterKeyHint="done"
+          maxLength={200}
+          value={description}
+          onChange={(event) => {
+            setDescription(event.target.value);
+            setPicked(false);
+          }}
+        />
+        {suggestions.length > 0 && (
+          <div className="flex flex-wrap gap-2 pt-1">
+            {suggestions.map((choice) => (
+              <Chip key={choice.description} onClick={() => pick(choice)}>
+                {choice.description}
+              </Chip>
+            ))}
+          </div>
+        )}
+      </Field>
+
+      <fieldset>
+        <legend className="mb-1.5 text-sm font-bold">
+          {type === 'income' ? ar.entry.toAccount : ar.entry.account}
+        </legend>
+        <div className="flex flex-wrap gap-2">
+          {wallets.map((a) => (
+            <Chip key={a.id} selected={a.id === accountId} onClick={() => setAccountId(a.id)}>
+              {a.name}
+            </Chip>
+          ))}
+        </div>
+        {payers.length > 0 && (
+          <select
+            aria-label={ar.entry.paidForMe}
+            className={`${selectClass} mt-2`}
+            value={payers.some((a) => a.id === accountId) ? String(accountId) : ''}
+            onChange={(event) =>
+              setAccountId(Number(event.target.value) || defaultAccount(data.accounts, type))
+            }
+          >
+            <option value="">{ar.entry.paidForMe}...</option>
+            {payers.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+        )}
+        {type === 'house_expense' && account && account.kind !== 'house' && (
+          <p className="mt-2 text-sm font-semibold text-warning">{ar.entry.ownMoneyForHouse}</p>
+        )}
+        {errors.account_id && (
+          <p className="mt-1 text-sm font-semibold text-destructive">{errors.account_id[0]}</p>
+        )}
+      </fieldset>
+
+      {account?.currency === 'USD' && (
+        <Field id="rate" label={ar.entry.rate} error={errors.rate?.[0]}>
+          <AmountInput
+            id="rate"
+            places={6}
+            value={rate}
+            onChange={setRate}
+            placeholder={formatPlain(data.usd?.value) || '0'}
+          />
+        </Field>
+      )}
+
+      <fieldset>
+        <legend className="mb-1.5 text-sm font-bold">{ar.entry.category}</legend>
+        <div className="flex flex-wrap gap-2">
+          {categories
+            .filter((c) => !c.automatic || c.id === categoryId)
+            .map((c) => (
+              <Chip
+                key={c.id}
+                selected={c.id === (categoryId ?? learned)}
+                onClick={() => setCategoryId(c.id === categoryId ? null : c.id)}
+              >
+                {c.name}
+              </Chip>
+            ))}
+        </div>
+      </fieldset>
+
+      {more ? (
+        <div className="space-y-4">
+          <Field id="date" label={ar.entry.date} error={errors.date?.[0]}>
+            <Input
+              id="date"
+              type="date"
+              value={date}
+              onChange={(event) => setDate(event.target.value || today())}
+            />
+          </Field>
+          {data.people.length > 0 && (
+            <Field id="person" label={ar.entry.person}>
+              <select
+                id="person"
+                className={selectClass}
+                value={personId ?? ''}
+                onChange={(event) => setPersonId(Number(event.target.value) || null)}
+              >
+                <option value="">{ar.common.none}</option>
+                {data.people
+                  .filter((p) => !p.archived || p.id === personId)
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+              </select>
+            </Field>
+          )}
+          <Field id="note" label={ar.entry.note}>
+            <Input
+              id="note"
+              maxLength={1000}
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+            />
+          </Field>
+        </div>
+      ) : (
+        <Button variant="ghost" className="w-full" onClick={() => setMore(true)}>
+          <ChevronDown />
+          {ar.common.details}
+        </Button>
+      )}
+
+      <div className="sticky bottom-[var(--bottom-nav)] z-10 -mx-4 bg-background px-4 pb-6 pt-2 md:bottom-0 md:mx-0 md:px-0">
+        <Button type="submit" size="lg" className="w-full" disabled={!ready || busy}>
+          {ar.common.save}
+        </Button>
+      </div>
+    </form>
+  );
+}

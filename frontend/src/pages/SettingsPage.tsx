@@ -1,15 +1,18 @@
 import { useQueryClient } from '@tanstack/react-query';
+import { ChevronLeft } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 
+import { Segmented } from '@/components/Choice';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { ChangePasswordForm } from '@/features/auth/ChangePasswordForm';
+import { DollarCard } from '@/features/manage/DollarCard';
 import { ar } from '@/i18n/ar';
 import { errorMessage, http } from '@/lib/api';
 import { sessionKey } from '@/lib/session';
 import { setTheme, type Theme, useTheme } from '@/lib/theme';
-import { cn } from '@/lib/utils';
 
 export function SettingsPage() {
   const client = useQueryClient();
@@ -30,29 +33,36 @@ export function SettingsPage() {
 
   return (
     <div className="space-y-3">
+      <nav aria-label={ar.manage.lists} className="divide-y rounded-xl border bg-card">
+        {(
+          [
+            ['/settings/wallets', ar.manage.wallets],
+            ['/settings/categories', ar.manage.categories],
+            ['/uncategorised', ar.manage.uncategorised],
+            ['/settings/people', ar.manage.people],
+          ] as const
+        ).map(([path, label]) => (
+          <Link
+            key={path}
+            to={path}
+            className="flex min-h-14 items-center justify-between px-4 font-bold first:rounded-t-xl last:rounded-b-xl hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          >
+            {label}
+            <ChevronLeft className="size-5 text-muted-foreground" />
+          </Link>
+        ))}
+      </nav>
+
+      <DollarCard />
+
       <Card>
-        <CardTitle id="theme-label">{ar.settings.theme}</CardTitle>
-        <div
-          role="radiogroup"
-          aria-labelledby="theme-label"
-          className="flex gap-1 rounded-lg bg-muted p-1"
-        >
-          {(Object.keys(ar.settings.themes) as Theme[]).map((name) => (
-            <button
-              key={name}
-              type="button"
-              role="radio"
-              aria-checked={theme === name}
-              onClick={() => setTheme(name)}
-              className={cn(
-                'h-11 flex-1 rounded-md text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                theme === name ? 'bg-card text-foreground' : 'text-muted-foreground',
-              )}
-            >
-              {ar.settings.themes[name]}
-            </button>
-          ))}
-        </div>
+        <CardTitle>{ar.settings.theme}</CardTitle>
+        <Segmented
+          label={ar.settings.theme}
+          options={Object.entries(ar.settings.themes) as [Theme, string][]}
+          value={theme}
+          onChange={setTheme}
+        />
       </Card>
 
       <Card className="space-y-3">

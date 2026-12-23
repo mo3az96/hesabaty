@@ -92,7 +92,12 @@ const titles: Record<string, string> = {
   ...Object.fromEntries(tabs.map((tab) => [tab.path, tab.label])),
   '/': ar.appName,
   '/add': ar.nav.add,
+  '/transfer': ar.transfer.title,
   '/settings': ar.nav.settings,
+  '/settings/wallets': ar.manage.wallets,
+  '/settings/categories': ar.manage.categories,
+  '/settings/people': ar.manage.people,
+  '/uncategorised': ar.manage.uncategorised,
 };
 
 export function AppLayout() {
@@ -119,7 +124,9 @@ export function AppLayout() {
       <div className="min-w-0 flex-1 pb-[calc(var(--bottom-nav)+1.5rem)]">
         <header className="sticky top-0 z-20 bg-background pt-[env(safe-area-inset-top)]">
           <div className="mx-auto flex h-14 max-w-2xl items-center justify-between px-4 md:h-20">
-            <h1 className="text-xl font-extrabold md:text-2xl">{titles[pathname] ?? ar.appName}</h1>
+            <h1 className="text-xl font-extrabold md:text-2xl">
+              {titles[pathname] ?? ar.common.edit}
+            </h1>
             <Link
               to="/settings"
               aria-label={ar.nav.settings}

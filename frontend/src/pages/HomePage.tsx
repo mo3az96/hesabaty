@@ -1,42 +1,76 @@
-import { useQuery } from '@tanstack/react-query';
+import { ArrowLeftRight, Plus } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 import { Money } from '@/components/Money';
 import { Failed, Loading } from '@/components/States';
 import { Card, CardTitle } from '@/components/ui/card';
+import { AccountPicker } from '@/features/operations/AccountPicker';
 import { ar } from '@/i18n/ar';
-import { http } from '@/lib/api';
+import { useBootstrap } from '@/lib/data';
 import { isNegative } from '@/lib/money';
-import type { Summary } from '@/lib/types';
+import { useSummary } from '@/lib/summary';
+import type { Account } from '@/lib/types';
+
+const action =
+  'flex min-h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-lg px-2 text-center font-bold leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-5 [&_svg]:shrink-0';
 
 export function HomePage() {
-  const summary = useQuery({
-    queryKey: ['summary'],
-    queryFn: async () => (await http.get<{ data: Summary }>('/summary')).data.data,
-  });
+  const summary = useSummary();
+  const habits = useBootstrap().data?.transfers ?? [];
 
   if (summary.isPending) return <Loading />;
   if (summary.isError)
     return <Failed error={summary.error} onRetry={() => void summary.refetch()} />;
 
   const { accounts, month, net_worth } = summary.data;
-  const onHand = accounts.filter((a) => a.key === 'pocket' || a.key === 'drawer');
+  const byKey = (key: string) => accounts.find((a) => a.key === key);
+  const [pocket, drawer] = [byKey('pocket'), byKey('drawer')];
+  const cash = accounts.filter((a) => ['wallet', 'savings', 'house'].includes(a.kind));
+  const rest = cash.filter(
+    (a) => a !== pocket && a !== drawer && (a.kind === 'house' || !/^-?0*(\.0+)?$/.test(a.balance)),
+  );
+  // "Took from the drawer" is always there; the user's other habits follow it.
+  const others = habits
+    .filter((t) => !(t.from === drawer?.id && t.to === pocket?.id))
+    .map((t) => [accounts.find((a) => a.id === t.from), accounts.find((a) => a.id === t.to)])
+    .filter((pair): pair is [Account, Account] => !!pair[0] && !!pair[1])
+    .slice(0, 2);
 
   return (
-    <div className="space-y-3">
-      <Card className="bg-primary text-primary-foreground">
-        <CardTitle className="text-primary-foreground/90">{ar.home.wallets}</CardTitle>
-        <div className="grid grid-cols-2 divide-x divide-x-reverse divide-primary-foreground/25">
-          {onHand.map((account) => (
-            <div key={account.id} className="min-w-0 px-3 first:ps-0 last:pe-0">
-              <p className="font-semibold">{account.name}</p>
-              <Money
-                value={account.balance}
-                className="text-2xl [&>span]:text-primary-foreground/80"
-              />
-            </div>
-          ))}
-        </div>
-      </Card>
+    <div className="space-y-4">
+      <AccountPicker
+        groups={[{ accounts: [pocket, drawer, ...rest].filter((a): a is Account => !!a) }]}
+      />
+
+      <div className="flex gap-2">
+        <Link to="/add" className={`${action} bg-primary text-primary-foreground`}>
+          <Plus />
+          {ar.entry.expense}
+        </Link>
+        <Link to="/transfer" className={`${action} bg-accent text-accent-foreground`}>
+          <ArrowLeftRight />
+          {ar.entry.transfer}
+        </Link>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {pocket && drawer && (
+          <Link
+            to={`/transfer?from=${drawer.id}&to=${pocket.id}`}
+            className={`${action} border bg-card text-sm`}
+          >
+            {ar.transfer.fromDrawer}
+          </Link>
+        )}
+        {others.map(([from, to]) => (
+          <Link
+            key={`${from.id}-${to.id}`}
+            to={`/transfer?from=${from.id}&to=${to.id}`}
+            className={`${action} border bg-card text-sm`}
+          >
+            {from.name} ← {to.name}
+          </Link>
+        ))}
+      </div>
 
       <Card>
         <CardTitle>{month ? month.label : ar.home.month}</CardTitle>
@@ -62,15 +96,18 @@ export function HomePage() {
         )}
       </Card>
 
-      <Card className="flex items-center justify-between gap-3">
-        <div>
-          <h2 className="font-bold">{ar.home.netWorth}</h2>
+      <Link
+        to="/wealth"
+        className="flex items-center justify-between gap-3 rounded-xl border bg-card p-4 hover:bg-accent/50"
+      >
+        <span>
+          <span className="block font-bold">{ar.home.netWorth}</span>
           {net_worth.missing_prices.length > 0 && (
-            <p className="text-sm text-warning">{ar.home.missingPrices}</p>
+            <span className="text-sm text-warning">{ar.home.missingPrices}</span>
           )}
-        </div>
+        </span>
         <Money value={net_worth.total} className="text-xl" />
-      </Card>
+      </Link>
     </div>
   );
 }
