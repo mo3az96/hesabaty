@@ -13,7 +13,7 @@ import { Jamiyas } from '@/features/wealth/JamiyaSection';
 import { PeopleList } from '@/features/wealth/PeopleSection';
 import { WorthCard } from '@/features/wealth/WorthCard';
 import { ar } from '@/i18n/ar';
-import { useWealth } from '@/lib/data';
+import { useWealth, useZakat } from '@/lib/data';
 import { dayName } from '@/lib/dates';
 import { isPositive } from '@/lib/money';
 import { useSummary } from '@/lib/summary';
@@ -36,6 +36,24 @@ function DetailLink({ to, children }: { to: string; children: ReactNode }) {
       <dl className="min-w-0 flex-1 space-y-1">{children}</dl>
       <ChevronLeft className="size-5 shrink-0 text-muted-foreground" />
     </Link>
+  );
+}
+
+function ZakatRows() {
+  const zakat = useZakat().data;
+  const saved = zakat?.records.find((r) => r.hijri_year === zakat.hijri.year);
+  if (!zakat) return <Row label={ar.zakat.due}>{null}</Row>;
+  return (
+    <>
+      <Row label={saved ? `${ar.zakat.title} ${saved.hijri_year}، ${ar.zakat.left}` : ar.zakat.due}>
+        {(saved || zakat.due) && (
+          <Money value={saved?.left ?? zakat.due ?? '0'} className="text-lg" />
+        )}
+      </Row>
+      {!saved && zakat.undecided > 0 && (
+        <div className="text-sm font-semibold text-warning">{ar.zakat.incomplete}</div>
+      )}
+    </>
   );
 }
 
@@ -104,6 +122,11 @@ export function WealthPage() {
       </Section>
       <Section title={ar.assets.title}>
         <Assets assets={assets} />
+      </Section>
+      <Section title={ar.zakat.title}>
+        <DetailLink to="/wealth/zakat">
+          <ZakatRows />
+        </DetailLink>
       </Section>
 
       <AccountPicker

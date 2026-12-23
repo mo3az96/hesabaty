@@ -17,6 +17,8 @@ export default {
         border: color('border'),
         input: color('input'),
         ring: color('ring'),
+        'chart-1': color('chart-1'),
+        'chart-2': color('chart-2'),
         income: color('income'),
         expense: color('expense'),
         warning: color('warning'),

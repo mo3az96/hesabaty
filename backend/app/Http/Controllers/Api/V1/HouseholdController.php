@@ -38,15 +38,10 @@ final class HouseholdController extends Controller
 
         $all = $weeks->of($month);
         $plan = $this->household->plan($month, $all);
-        $start = $month->start_date->format('Y-m-d');
 
         return response()->json(['data' => [
             ...$common,
-            'month' => [
-                'id' => $month->id, 'label' => $month->label, 'start_date' => $start,
-                'previous' => Month::query()->where('start_date', '<', $start)->orderByDesc('start_date')->value('id'),
-                'next' => Month::query()->where('start_date', '>', $start)->where('start_date', '<=', today()->format('Y-m-d'))->orderBy('start_date')->value('id'),
-            ],
+            'month' => $months->describe($month),
             'weeks' => array_map(fn (Week $week): array => $week->toArray(), $all),
             'plan' => $plan ? array_map('strval', $plan) : null,
             'contributions' => array_map(fn (array $row): array => [

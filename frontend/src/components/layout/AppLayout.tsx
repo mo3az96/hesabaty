@@ -104,6 +104,7 @@ const titles: Record<string, string> = {
   '/settings/prices': ar.prices.title,
   '/wealth/gold': ar.gold.title,
   '/wealth/project': ar.project.title,
+  '/wealth/zakat': ar.zakat.title,
   '/uncategorised': ar.manage.uncategorised,
 };
 
@@ -137,7 +138,9 @@ export function AppLayout() {
                   ? ar.setup.title
                   : pathname.startsWith('/wealth/people')
                     ? ar.manage.people
-                    : ar.common.edit)}
+                    : pathname.startsWith('/wealth/zakat')
+                      ? ar.zakat.title
+                      : ar.common.edit)}
             </h1>
             <Link
               to="/settings"

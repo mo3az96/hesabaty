@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { CalendarPlus, ChevronLeft, ChevronRight, Plus, ShoppingBasket } from 'lucide-react';
+import { CalendarPlus, Plus, ShoppingBasket } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 
 import { Money } from '@/components/Money';
+import { MonthSteps, Step } from '@/components/MonthSteps';
 import { Row } from '@/components/Row';
 import { Empty, Failed, Loading } from '@/components/States';
 import { Button } from '@/components/ui/button';
@@ -19,24 +20,6 @@ import { dayName } from '@/lib/dates';
 import { formatAmount, isNegative, isPositive } from '@/lib/money';
 import type { Bootstrap, Household, HouseWeek, Operation } from '@/lib/types';
 import { cn } from '@/lib/utils';
-
-function Step({
-  label,
-  back,
-  disabled,
-  onClick,
-}: {
-  label: string;
-  back?: boolean;
-  disabled: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <Button variant="ghost" size="icon" aria-label={label} disabled={disabled} onClick={onClick}>
-      {back ? <ChevronRight /> : <ChevronLeft />}
-    </Button>
-  );
-}
 
 function Expenses({ data, week }: { data: Bootstrap; week: HouseWeek }) {
   const params = { scope: 'household', direction: 'expense', from: week.start, to: week.end };
@@ -208,20 +191,7 @@ function House({ house, data }: { house: Household; data: Bootstrap }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <Step
-          back
-          label={ar.house.previousMonth}
-          disabled={!month.previous}
-          onClick={() => setParams({ month: String(month.previous) })}
-        />
-        <p className="font-bold">{month.label}</p>
-        <Step
-          label={ar.house.nextMonth}
-          disabled={!month.next}
-          onClick={() => setParams({ month: String(month.next) })}
-        />
-      </div>
+      <MonthSteps month={month} onGo={(id) => setParams({ month: String(id) })} />
 
       <Card className="space-y-3">
         <div className="-mx-2 -mt-2 flex items-center justify-between">

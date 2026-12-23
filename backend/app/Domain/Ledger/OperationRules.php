@@ -11,6 +11,7 @@ use App\Enums\Scope;
 use App\Models\Account;
 use App\Models\Category;
 use App\Models\Operation;
+use App\Models\ZakatRecord;
 use App\Support\Decimal;
 use Brick\Math\BigDecimal;
 
@@ -27,7 +28,7 @@ final class OperationRules
 
         return match ($data->type) {
             T::Expense => $this->expense($data, $chart, $data->category_id),
-            T::ZakatPayment => $this->expense($data, $chart, $chart->category(Category::ZAKAT)),
+            T::ZakatPayment => $this->zakat($data, $chart),
             T::Income => $this->income($data, $chart),
             T::HouseExpense => $this->houseExpense($data, $chart),
             T::HouseContribution => $this->houseContribution($data, $chart),
@@ -55,6 +56,17 @@ final class OperationRules
 
         return $draft->move($account, $amount->negated())
             ->count(Scope::Personal, Direction::Expense, $this->inEgp($amount, $account, $data, $chart, $draft), $categoryId, $data->person_id);
+    }
+
+    private function zakat(OperationData $data, Chart $chart): Draft
+    {
+        $draft = $this->expense($data, $chart, $chart->category(Category::ZAKAT));
+        // Undoing a deleted payment after its year was removed: it is still spending.
+        if ($data->zakat_record_id !== null && ! ZakatRecord::query()->whereKey($data->zakat_record_id)->exists()) {
+            $draft->settled['zakat_record_id'] = null;
+        }
+
+        return $draft;
     }
 
     private function income(OperationData $data, Chart $chart): Draft

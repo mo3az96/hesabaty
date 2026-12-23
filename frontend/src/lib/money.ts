@@ -1,3 +1,5 @@
+import { ar } from '@/i18n/ar';
+
 import { latinDigits } from './arabic';
 
 /** Amounts arrive as decimal strings and are only dressed up here, never turned into floats. */
@@ -14,6 +16,31 @@ export function formatAmount(value: string): string {
 /** A price or rate, to the piastre. Only for showing. */
 export function shortPrice(value: string): string {
   return Number(value).toFixed(2);
+}
+
+/** Exact, in whole piastres. */
+export function subtract(a: string, b: string): string {
+  const piastres = (value: string) => {
+    const [whole = '0', fraction = ''] = value.replace('-', '').split('.');
+    const size = BigInt(whole + fraction.padEnd(2, '0').slice(0, 2));
+    return value.startsWith('-') ? -size : size;
+  };
+  const left = piastres(a) - piastres(b);
+  const digits = String(left < 0n ? -left : left).padStart(3, '0');
+  return `${left < 0n ? '-' : ''}${digits.slice(0, -2)}.${digits.slice(-2)}`;
+}
+
+/** A round amount beside a chart. */
+export function compact(value: number): string {
+  const size = Math.abs(value);
+  const [unit, name] =
+    size >= 1e6
+      ? [1e6, ` ${ar.units.million}`]
+      : size >= 1e4
+        ? [1e3, ` ${ar.units.thousand}`]
+        : [1, ''];
+  const text = String(Number((size / unit).toFixed(2)));
+  return `${value < 0 ? '-' : ''}${unit === 1 ? formatAmount(text) : text}${name}`;
 }
 
 export function isNegative(value: string): boolean {

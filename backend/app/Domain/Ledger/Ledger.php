@@ -81,6 +81,7 @@ final class Ledger
                 // A form that does not show these links must not break them.
                 'fixed_item_id' => $data->fixed_item_id ?? $current->fixed_item_id,
                 'contributor_id' => $data->contributor_id ?? $current->contributor_id,
+                'zakat_record_id' => $data->zakat_record_id ?? $current->zakat_record_id,
             ]), $chart, $acceptNegative);
         });
     }
@@ -162,6 +163,7 @@ final class Ledger
             'person_id' => $data->person_id,
             'fixed_item_id' => $data->fixed_item_id,
             'contributor_id' => $data->contributor_id,
+            'zakat_record_id' => $data->zakat_record_id,
             'note' => $data->note,
             'payload' => $data->payload(),
             'version' => $operation->exists ? $operation->version + 1 : 1,

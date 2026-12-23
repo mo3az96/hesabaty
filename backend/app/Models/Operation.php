@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $person_id
  * @property int|null $fixed_item_id
  * @property int|null $contributor_id
+ * @property int|null $zakat_record_id
  * @property string|null $note
  * @property array<string, mixed> $payload
  * @property int $version
@@ -32,7 +33,7 @@ class Operation extends Model
 {
     use SoftDeletes;
 
-    protected $fillable = ['uuid', 'type', 'date', 'description', 'description_key', 'search_key', 'category_id', 'person_id', 'fixed_item_id', 'contributor_id', 'note', 'payload', 'version'];
+    protected $fillable = ['uuid', 'type', 'date', 'description', 'description_key', 'search_key', 'category_id', 'person_id', 'fixed_item_id', 'contributor_id', 'zakat_record_id', 'note', 'payload', 'version'];
 
     /** @return array<string, string> */
     protected function casts(): array

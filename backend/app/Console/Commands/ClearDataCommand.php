@@ -20,7 +20,7 @@ class ClearDataCommand extends Command
 
     public function handle(Backups $backups): int
     {
-        $this->warn('This deletes '.Operation::withTrashed()->count().' operations, with all balances, months, gold, jam\'iyas, other assets and people\'s accounts.');
+        $this->warn('This deletes '.Operation::withTrashed()->count().' operations, with all balances, months, gold, jam\'iyas, other assets, zakat years and people\'s accounts.');
         $this->line('It keeps the login, wallets, categories, people\'s names, contributors, fixed items, budget and prices.');
         if (Setting::read('setup_done', false)) {
             $this->warn('The opening balances are marked as finished, so this looks like real data.');
@@ -37,7 +37,7 @@ class ClearDataCommand extends Command
         }
 
         DB::transaction(function (): void {
-            foreach (['gold_sales', 'operations', 'months', 'house_weeks', 'assets', 'jamiyas'] as $table) {
+            foreach (['gold_sales', 'operations', 'zakat_records', 'zakat_choices', 'worth_snapshots', 'months', 'house_weeks', 'assets', 'jamiyas'] as $table) {
                 DB::table($table)->delete();
             }
             DB::table('accounts')->whereIn('kind', [AccountKind::Person->value, AccountKind::Jamiya->value])->delete();

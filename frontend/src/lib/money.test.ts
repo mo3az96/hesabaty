@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { cleanAmount, finished, formatAmount, isNegative } from './money';
+import { cleanAmount, compact, finished, formatAmount, isNegative, subtract } from './money';
 
 it.each([
   ['0.00', '0'],
@@ -34,3 +34,17 @@ it('keeps a minus sign only where a balance may be negative', () => {
 });
 
 it('writes piastres with two digits', () => expect(formatAmount('75.5')).toBe('75.50'));
+
+it.each([
+  ['100.00', '99.95', '0.05'],
+  ['5.00', '1200.50', '-1195.50'],
+  ['-3.10', '-3.10', '0.00'],
+  ['2', '-1.5', '3.50'],
+])('takes %s minus %s as %s', (a, b, left) => expect(subtract(a, b)).toBe(left));
+
+it.each([
+  [0, '0'],
+  [5000, '5,000'],
+  [20000, '20 ألف'],
+  [-1500000, '-1.5 مليون'],
+])('writes %d beside a chart as %s', (value, text) => expect(compact(value)).toBe(text));

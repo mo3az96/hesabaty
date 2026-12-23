@@ -43,7 +43,8 @@ export interface Summary {
       | 'loan'
       | 'price_jump'
       | 'price_stale'
-      | 'gold_gap';
+      | 'gold_gap'
+      | 'zakat';
     amount?: string;
     name?: string;
     account_id?: string;
@@ -121,13 +122,7 @@ export interface Household {
   drawer: string;
   week: string;
   loan: string;
-  month: {
-    id: number;
-    label: string;
-    start_date: string;
-    previous: number | null;
-    next: number | null;
-  } | null;
+  month: MonthRef | null;
   weeks: HouseWeek[];
   plan: { cost: string; expected: string; difference: string; carried: string } | null;
   contributions: {
@@ -309,4 +304,102 @@ export interface Statement {
   /** By operation id: what it changed, and the balance after it. */
   lines: Record<string, { change: string; balance: string }>;
   more: boolean;
+}
+
+/** A month and the ones to step to. */
+export interface MonthRef {
+  id: number;
+  label: string;
+  start_date: string;
+  previous: number | null;
+  next: number | null;
+}
+
+type MonthTotals = Record<'income' | 'expense' | 'left', string>;
+
+export interface CategoryTotal {
+  id: number | null;
+  /** Null when it has no category. */
+  name: string | null;
+  amount: string;
+  previous: string;
+}
+
+export interface MonthReport {
+  /** Without an end the month is still going on. */
+  month: MonthRef & { end_date: string | null };
+  totals: MonthTotals;
+  previous: ({ label: string } & MonthTotals) | null;
+  expense_categories: CategoryTotal[];
+  income_categories: CategoryTotal[];
+  people: { id: number; name: string; amount: string }[];
+  descriptions: { name: string; times: number; amount: string }[];
+  fixed: string;
+  variable: string;
+  /** Up to six months, the one on screen last. */
+  trend: ({ id: number; label: string } & MonthTotals)[];
+  weeks: HouseWeek[];
+}
+
+export interface WorthPoint {
+  date: string;
+  total: string;
+  complete: boolean;
+}
+
+export interface ZakatLine {
+  key: string;
+  group:
+    | 'cash'
+    | 'savings'
+    | 'usd'
+    | 'gold'
+    | 'debt'
+    | 'owed'
+    | 'jamiya'
+    | 'project'
+    | 'profit_due'
+    | 'asset';
+  name: string;
+  /** Null while its price is unknown. */
+  value: string | null;
+  /** Null until I decide. */
+  included: boolean | null;
+  percent: string;
+  counted: string | null;
+  /** Of a kind that waits for my decision unless I have made one. */
+  open: boolean;
+}
+
+export interface ZakatResult {
+  lines: ZakatLine[];
+  prices: { usd_egp: string | null; gold_24k: string | null };
+  nisab: { grams: string; value: string | null };
+  rate: string;
+  total: string;
+  due: string | null;
+  reaches: boolean | null;
+  undecided: number;
+  unpriced: number;
+}
+
+export interface ZakatYear {
+  id: number;
+  hijri_year: number;
+  date: string | null;
+  by_hand: boolean;
+  due: string;
+  paid: string;
+  left: string;
+}
+
+export interface ZakatRecord extends ZakatYear {
+  paid_before: string;
+  snapshot: ZakatResult | null;
+  payments: { id: number; date: string; amount: string }[];
+}
+
+export interface Zakat extends ZakatResult {
+  hijri: { label: string; year: number; ramadan: { year: number; date: string; days: number } };
+  records: ZakatYear[];
 }

@@ -23,6 +23,9 @@
     --border: 200 16% 88%;
     --input: 205 14% 74%;
     --ring: 175 77% 26%;
+    /* Checked for colour blindness and contrast, as a pair. */
+    --chart-1: 169 100% 28.2%;
+    --chart-2: 21 77.9% 49.8%;
     /* Room taken by the phone's bottom bar. */
     --bottom-nav: calc(4rem + env(safe-area-inset-bottom));
   }
@@ -47,6 +50,8 @@
     --border: 187 15% 22%;
     --input: 187 13% 38%;
     --ring: 171 60% 48%;
+    --chart-1: 169 100% 32.9%;
+    --chart-2: 20 80.2% 52.4%;
   }
 
   @media (min-width: 768px) {

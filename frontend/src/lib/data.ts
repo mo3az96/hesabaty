@@ -6,7 +6,7 @@ import { ar } from '@/i18n/ar';
 
 import { errorBody, errorMessage, http } from './api';
 import { confirm } from './confirm';
-import type { Bootstrap, Operation, Prices, Setup, Statement, Wealth } from './types';
+import type { Bootstrap, Operation, Prices, Setup, Statement, Wealth, Zakat } from './types';
 
 export function useBootstrap() {
   return useQuery({
@@ -32,6 +32,8 @@ export function refresh(client: QueryClient) {
       'wealth',
       'prices',
       'statement',
+      'zakat',
+      'reports',
     ].map((key) => client.invalidateQueries({ queryKey: [key] })),
   );
 }
@@ -104,6 +106,13 @@ export function useWealth() {
   return useQuery({
     queryKey: ['wealth'],
     queryFn: async () => (await http.get<{ data: Wealth }>('/wealth')).data.data,
+  });
+}
+
+export function useZakat() {
+  return useQuery({
+    queryKey: ['zakat'],
+    queryFn: async () => (await http.get<{ data: Zakat }>('/zakat')).data.data,
   });
 }
 

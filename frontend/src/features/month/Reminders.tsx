@@ -19,6 +19,7 @@ const pages: Record<Reminder['kind'], (reminder: Reminder) => string> = {
   price_jump: () => '/settings/prices',
   price_stale: () => '/settings/prices',
   gold_gap: () => '/settings/prices',
+  zakat: () => '/wealth/zakat',
 };
 
 export function Reminders({ reminders }: { reminders: Summary['reminders'] }) {

@@ -1,14 +1,11 @@
 import { DirectionProvider } from '@radix-ui/react-direction';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Hammer } from 'lucide-react';
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom';
 import { Toaster } from 'sonner';
 
 import { AppLayout } from '@/components/layout/AppLayout';
 import { ConfirmHost } from '@/components/ConfirmHost';
-import { Empty } from '@/components/States';
 import { LoginPage } from '@/features/auth/LoginPage';
-import { ar } from '@/i18n/ar';
 import { setUnauthenticatedHandler } from '@/lib/api';
 import { sessionKey } from '@/lib/session';
 import { AddPage } from '@/pages/AddPage';
@@ -24,10 +21,13 @@ import { PaydayPage } from '@/pages/PaydayPage';
 import { PersonPage } from '@/pages/PersonPage';
 import { PricesPage } from '@/pages/PricesPage';
 import { ProjectPage } from '@/pages/ProjectPage';
+import { ReportsPage } from '@/pages/ReportsPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { SetupPage, SetupStepPage } from '@/pages/SetupPage';
 import { TransferPage } from '@/pages/TransferPage';
 import { WealthPage } from '@/pages/WealthPage';
+import { ZakatPage } from '@/pages/ZakatPage';
+import { ZakatYearPage } from '@/pages/ZakatYearPage';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, networkMode: 'always' } },
@@ -37,8 +37,6 @@ const queryClient = new QueryClient({
 setUnauthenticatedHandler(() => {
   if (queryClient.getQueryData(sessionKey)) queryClient.setQueryData(sessionKey, null);
 });
-
-const soon = <Empty icon={Hammer} text={ar.common.soon} />;
 
 const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
@@ -67,7 +65,9 @@ const router = createBrowserRouter([
       { path: '/settings/contributors', element: <ContributorsPage /> },
       { path: '/settings/fixed', element: <FixedItemsPage /> },
       { path: '/settings/months', element: <MonthsPage /> },
-      ...['/reports'].map((path) => ({ path, element: soon })),
+      { path: '/reports', element: <ReportsPage /> },
+      { path: '/wealth/zakat', element: <ZakatPage /> },
+      { path: '/wealth/zakat/:id', element: <ZakatYearPage /> },
     ],
   },
   { path: '*', element: <Navigate to="/" replace /> },

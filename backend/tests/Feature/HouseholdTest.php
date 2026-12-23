@@ -138,13 +138,14 @@ it('asks for the salary when the calendar month turns, and lets a start date mov
     $this->travelTo('2027-01-30 10:00');
     expect($kinds())->toBe([]);
     $this->travelTo('2027-02-01 10:00');
-    expect($kinds())->toBe(['payday']);
+    // A week before Ramadan, too.
+    expect($kinds())->toBe(['payday', 'zakat']);
     // Late: the days until payday still belong to the open month.
     $this->travelTo('2027-02-04 10:00');
     expect(($this->household)()['weeks'][4])->toMatchArray(['start' => '2027-01-29', 'end' => '2027-02-04', 'current' => true]);
 
     $next = $this->postJson('/api/v1/months', ['start_date' => '2027-01-28'])->json('data');
-    expect($next['label'])->toBe('فبراير 2027')->and($kinds())->toBe([]);
+    expect($next['label'])->toBe('فبراير 2027')->and($kinds())->toBe(['zakat']);
     $this->putJson("/api/v1/months/{$next['id']}", ['start_date' => '2027-01-01'])->assertJsonValidationErrors('start_date');
     $this->putJson("/api/v1/months/{$next['id']}", ['start_date' => '2027-02-02'])->assertOk();
     expect(($this->household)("?month=$month")['weeks'][4]['end'])->toBe('2027-02-01');

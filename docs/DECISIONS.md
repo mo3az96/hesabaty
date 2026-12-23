@@ -83,6 +83,23 @@
 - A second loan of the same person gets its own account, named "سلفة ...", so that each is paid back separately.
 - What a loan amounted to is read from its movements in the direction of the first one.
 
+## Zakat
+- The app rules on nothing. The project stake, profit due, jam'iyas (either way), loans owed to me and land wait for a decision, stay
+  out of the total, and mark the result incomplete.
+- Gold is listed purchase by purchase, so gold that is worn can be judged separately.
+- A person who owes me and a person I owe are separate questions, even when it is the same person on another day.
+- One record per Hijri year. It is refused if the amount due changed since the page was opened.
+- Payments are ordinary zakat expenses tied to their year. A year with payments cannot be deleted before them.
+- Dates follow the Umm al-Qura calendar; the sighting in Egypt can differ by a day. The reminder shows from 7 days before Ramadan
+  until it ends, unless that year is recorded.
+- Clearing the trial data also clears zakat years and choices. The nisab weight and the rate stay.
+
+## Reports
+- "By person" is the person tagged on an expense. "Fixed" is what was paid from the fixed items list.
+- The month going on is compared with the whole month before it, and says so.
+- Net worth of the 1st is worked out again every hour while its month lasts, so that late entries count, then frozen. It starts once
+  the opening balances are finished.
+
 ## Security
 - Sign-in is limited to 5 failures per address in 15 minutes. There is no limit across addresses: it would let a stranger lock the
   owner out.

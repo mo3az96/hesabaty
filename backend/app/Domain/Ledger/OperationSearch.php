@@ -40,7 +40,9 @@ final class OperationSearch
                 ->when($f['direction'] ?? null, fn (Builder $e, string $direction) => $e->where('direction', $direction))))
             ->when($f['category_id'] ?? null, fn (Builder $query, string $id) => $id === 'none'
                 ? $query->whereNull('category_id')->whereIn('type', [OperationType::Expense, OperationType::Income, OperationType::HouseExpense])
-                : $query->where('category_id', $id))
+                : $query->where(fn (Builder $either) => $either->where('category_id', $id)
+                    // Such as the fee of a transfer.
+                    ->orWhereHas('effects', fn (Builder $e) => $e->where('category_id', $id))))
             ->when($f['person_id'] ?? null, fn (Builder $query, $id) => $query->where(fn (Builder $either) => $either->where('person_id', $id)
                 ->orWhereHas('movements', fn (Builder $m) => $m->whereIn('account_id', fn ($a) => $a->select('id')->from('accounts')->where('person_id', $id)))))
             ->when($f['account_id'] ?? null, fn (Builder $query, $id) => $query->whereHas('movements', fn (Builder $m) => $m->where('account_id', $id)))

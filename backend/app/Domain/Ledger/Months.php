@@ -51,6 +51,18 @@ final class Months
         return $next?->start_date->subDay()->format('Y-m-d');
     }
 
+    /** @return array{id: int, label: string, start_date: string, previous: int|null, next: int|null} the month and the ones to step to */
+    public function describe(Month $month): array
+    {
+        $start = $month->start_date->format('Y-m-d');
+
+        return [
+            'id' => $month->id, 'label' => $month->label, 'start_date' => $start,
+            'previous' => Month::query()->where('start_date', '<', $start)->orderByDesc('start_date')->value('id'),
+            'next' => Month::query()->where('start_date', '>', $start)->where('start_date', '<=', today()->format('Y-m-d'))->orderBy('start_date')->value('id'),
+        ];
+    }
+
     /** For planning before the next payday is known: it is taken to fall on the same day of the next calendar month. */
     public function expectedLastDay(Month $month): string
     {

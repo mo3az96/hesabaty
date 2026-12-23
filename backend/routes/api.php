@@ -21,11 +21,13 @@ use App\Http\Controllers\Api\V1\PaydayController;
 use App\Http\Controllers\Api\V1\PersonAccountController;
 use App\Http\Controllers\Api\V1\PersonController;
 use App\Http\Controllers\Api\V1\PriceController;
+use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\SettingController;
 use App\Http\Controllers\Api\V1\SetupController;
 use App\Http\Controllers\Api\V1\StatementController;
 use App\Http\Controllers\Api\V1\SummaryController;
 use App\Http\Controllers\Api\V1\WealthController;
+use App\Http\Controllers\Api\V1\ZakatController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 
@@ -80,6 +82,18 @@ Route::prefix('v1')->group(function (): void {
         Route::apiResource('jamiyas', JamiyaController::class)->only(['store', 'update']);
         Route::apiResource('assets', AssetController::class)->only(['store', 'update', 'destroy']);
         Route::delete('assets/{asset}/valuations/{date}', [AssetController::class, 'forget'])->where('date', '\d{4}-\d{2}-\d{2}');
+
+        Route::get('zakat', [ZakatController::class, 'show']);
+        Route::put('zakat/lines', [ZakatController::class, 'choose']);
+        Route::post('zakat/freeze', [ZakatController::class, 'freeze'])->name('zakat.freeze');
+        Route::post('zakat/records', [ZakatController::class, 'store']);
+        Route::get('zakat/records/{record}', [ZakatController::class, 'record']);
+        Route::put('zakat/records/{record}', [ZakatController::class, 'update']);
+        Route::delete('zakat/records/{record}', [ZakatController::class, 'destroy']);
+        Route::post('zakat/records/{record}/payments', [ZakatController::class, 'pay']);
+
+        Route::get('reports/month', [ReportController::class, 'month']);
+        Route::get('reports/worth', [ReportController::class, 'worth']);
 
         Route::get('backups', [BackupController::class, 'index']);
         Route::get('backups/{name}', [BackupController::class, 'show'])->where('name', '[\w.-]+');

@@ -10,6 +10,7 @@ use App\Domain\Ledger\Balances;
 use App\Domain\Ledger\Months;
 use App\Domain\Prices\Prices;
 use App\Domain\Wealth\JamiyaStatus;
+use App\Domain\Zakat\Hijri;
 use App\Enums\PriceKind;
 use App\Models\Account;
 use App\Models\FixedItem;
@@ -18,6 +19,7 @@ use App\Models\Jamiya;
 use App\Models\Month;
 use App\Models\Operation;
 use App\Models\Setting;
+use App\Models\ZakatRecord;
 use App\Support\Backups;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -80,6 +82,11 @@ final class Reminders
         }
         if ($held[PriceKind::Gold24->value] && Prices::gapIsOld()) {
             $list[] = ['kind' => 'gold_gap'];
+        }
+        // From a week before Ramadan until it ends, unless this year's zakat is already recorded.
+        $ramadan = Hijri::ramadan($today);
+        if ($ramadan['days'] <= 7 && ZakatRecord::query()->where('hijri_year', $ramadan['year'])->doesntExist()) {
+            $list[] = ['kind' => 'zakat'];
         }
         $backup = $this->backups->all()[0] ?? null;
         if ($backup !== null && now()->subDays(2)->isAfter($backup['at'])) {
