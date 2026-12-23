@@ -30,9 +30,17 @@ fi
 
 : "${DEPLOY_HOST:?set DEPLOY_HOST}" "${DEPLOY_USER:?set DEPLOY_USER}" "${DEPLOY_URL:?set DEPLOY_URL}"
 target="$DEPLOY_USER@$DEPLOY_HOST"
-ssh_args=(-p "${DEPLOY_PORT:-22}" -o BatchMode=yes)
+ssh_args=(-p "${DEPLOY_PORT:-22}" -o BatchMode=yes -o ConnectTimeout=20)
 if [ -n "${DEPLOY_KEY:-}" ]; then ssh_args+=(-i "$DEPLOY_KEY" -o IdentitiesOnly=yes); fi
 id=$(date -u +%Y%m%d%H%M%S)
+
+# The host does not always answer a new address at once. Nothing has been changed yet, so waiting is safe.
+for try in $(seq 1 10); do
+    ssh "${ssh_args[@]}" "$target" true && break
+    [ "$try" -lt 10 ] || { echo "the server cannot be reached; nothing was changed" >&2; exit 1; }
+    echo "no answer from the server ($try), trying again"
+    sleep 20
+done
 
 echo "== Uploading release $id"
 COPYFILE_DISABLE=1 tar czf - -C "$release" . |
