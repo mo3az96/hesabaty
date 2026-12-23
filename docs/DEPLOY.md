@@ -49,6 +49,21 @@ ln -sfn ~/apps/hesabaty/releases/<time> current
 `cd ~/apps/hesabaty/current && PHP artisan app:owner --reset-password`
 
 ## Restore
-A restore command comes with sprint 4. Until then: unzip the backup and load the `.sql` file through phpMyAdmin.
+Backups are made every night at 2:00 and before every release. They can be downloaded from the app's settings. They live on the same
+server as the app, so download one now and then.
+```bash
+cd ~/apps/hesabaty/current
+PHP artisan app:restore --list
+PHP artisan app:restore <file>.zip                        # asks first, and backs up the present state first
+PHP artisan app:restore <file>.zip --database=<another>   # into another, empty database, to try a backup; it is overwritten
+```
 
+## Clearing the trial data
+Deletes all operations and balances, after a backup and after asking. Keeps the login, wallets, categories, people's names,
+contributors, fixed items, budget and prices.
+```bash
+cd ~/apps/hesabaty/current && PHP artisan app:clear-data
+```
+
+## Notes
 After editing `shared/.env`, run `PHP artisan optimize` in `current`.

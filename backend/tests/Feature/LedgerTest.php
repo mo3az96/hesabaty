@@ -24,7 +24,7 @@ it('adds up a starting position by hand', function (): void {
     $worth = app(NetWorth::class)->at();
     expect(array_map('strval', $worth['lines']))->toBe([
         'wallets' => '41000.00', 'savings' => '20000.00', 'usd' => '30000.00', 'gold' => '45000.00',
-        'project' => '200000.00', 'profit_due' => '2000.00', 'jamiya' => '6000.00', 'people' => '10000.00',
+        'project' => '200000.00', 'profit_due' => '2000.00', 'jamiya' => '6000.00', 'people' => '10000.00', 'assets' => '0.00',
     ])->and((string) $worth['total'])->toBe('354000.00')->and($worth['missing_prices'])->toBe([]);
 });
 

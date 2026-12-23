@@ -129,7 +129,8 @@ export function AppLayout() {
         <header className="sticky top-0 z-20 bg-background pt-[env(safe-area-inset-top)]">
           <div className="mx-auto flex h-14 max-w-2xl items-center justify-between px-4 md:h-20">
             <h1 className="text-xl font-extrabold md:text-2xl">
-              {titles[pathname] ?? ar.common.edit}
+              {titles[pathname] ??
+                (pathname.startsWith('/setup') ? ar.setup.title : ar.common.edit)}
             </h1>
             <Link
               to="/settings"

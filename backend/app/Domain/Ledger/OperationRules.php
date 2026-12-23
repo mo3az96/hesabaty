@@ -10,6 +10,7 @@ use App\Enums\OperationType as T;
 use App\Enums\Scope;
 use App\Models\Account;
 use App\Models\Category;
+use App\Models\Operation;
 use App\Support\Decimal;
 use Brick\Math\BigDecimal;
 
@@ -132,6 +133,10 @@ final class OperationRules
         $amount = Decimal::money($data->amount ?? throw Chart::error('amount', 'amount_required'));
         if ($amount->isNegative() && ($account->kind->isCash() || $account->kind === K::Project || $account->kind === K::ProfitDue)) {
             throw Chart::error('amount', 'not_negative');
+        }
+        // One per account, or undoing a deletion could count the same money twice.
+        if (Operation::query()->where('type', T::Opening)->where('payload->account_id', $account->id)->where('uuid', '!=', $data->uuid)->exists()) {
+            throw Chart::error('account_id', 'opening_exists');
         }
 
         return (new Draft(T::Opening))->move($account, $amount);

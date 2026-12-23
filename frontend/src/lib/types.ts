@@ -31,7 +31,12 @@ export interface Summary {
   week: HouseWeek | null;
   /** Ids of the fixed items not paid yet this month. */
   unpaid: number[];
-  reminders: { kind: 'payday' | 'week' | 'shortfall'; amount?: string }[];
+  reminders: {
+    kind: 'setup' | 'payday' | 'week' | 'shortfall' | 'jamiya' | 'payout' | 'backup';
+    amount?: string;
+    name?: string;
+    account_id?: string;
+  }[];
   net_worth: { total: string; lines: Record<string, string>; missing_prices: string[] };
 }
 
@@ -180,4 +185,63 @@ export interface Month {
   id: number;
   label: string;
   start_date: string;
+}
+
+export interface GoldLot {
+  operation_id: number;
+  version: number;
+  date: string;
+  storage_place: string | null;
+  opening: boolean;
+  cost: string;
+  value: string | null;
+  gain: string | null;
+  pieces: { id: number; karat: number; weight: string; left: string; description: string | null }[];
+}
+
+export interface Jamiya {
+  id: number;
+  account_id: number;
+  name: string;
+  instalment: string;
+  months: number;
+  start_month: string;
+  my_turn: number;
+  payout: string | null;
+  fed_by_profit: boolean;
+  paid_before: number;
+  received_before: boolean;
+  total_payout: string;
+  paid: string;
+  received: string;
+  remaining: string;
+  payout_month: string;
+  last_month: string;
+  months_left: number;
+  payout_due: boolean;
+}
+
+export interface Asset {
+  id: number;
+  name: string;
+  share_percent: string;
+  note: string | null;
+  total_value: string;
+  share_value: string;
+  date: string | null;
+}
+
+export interface Wealth {
+  gold: { lots: GoldLot[]; price: { value: string; at: string } | null };
+  project: { rate: string | null; next_profit: string; next_date: string };
+  jamiyas: Jamiya[];
+  assets: Asset[];
+}
+
+export interface Setup {
+  opening_date: string;
+  done: boolean;
+  profit_rate: string | null;
+  /** Opening balances by account id. */
+  balances: Record<string, string>;
 }

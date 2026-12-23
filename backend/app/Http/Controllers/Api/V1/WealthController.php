@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Domain\Wealth\Gold;
+use App\Domain\Wealth\JamiyaStatus;
+use App\Domain\Wealth\ProjectProfit;
+use App\Domain\Wealth\Stake;
+use App\Enums\PriceKind;
+use App\Http\Controllers\Controller;
+use App\Models\Asset;
+use App\Models\Jamiya;
+use App\Models\Price;
+use Illuminate\Http\JsonResponse;
+
+/** What I own beyond the wallets. */
+final class WealthController extends Controller
+{
+    public function __invoke(Gold $gold, Stake $stake, ProjectProfit $profit): JsonResponse
+    {
+        $today = today()->format('Y-m-d');
+        $next = today()->addMonthNoOverflow()->startOfMonth()->format('Y-m-d');
+        $price = Price::query()->where('kind', PriceKind::Gold24)->orderByDesc('effective_at')->orderByDesc('id')->first();
+
+        return response()->json(['data' => [
+            'gold' => ['lots' => $gold->lots(), 'price' => $price ? ['value' => (string) $price->value, 'at' => $price->effective_at->toIso8601String()] : null],
+            'project' => [
+                'rate' => ProjectProfit::rate()?->__toString(), 'next_profit' => (string) $profit->for($next), 'next_date' => $next,
+                'deposits' => array_map(fn (array $d): array => [...$d, 'amount' => (string) $d['amount']], $stake->deposits(max($today, $next))),
+            ],
+            'jamiyas' => Jamiya::query()->with('account')->whereRelation('account', 'archived_at', null)->get()
+                ->map(fn (Jamiya $j): array => (new JamiyaStatus($j, $today))->toArray()),
+            'assets' => Asset::query()->whereNull('archived_at')->orderBy('id')->get()->map(function (Asset $asset): array {
+                $last = $asset->valuationOn();
+
+                return [
+                    'id' => $asset->id, 'name' => $asset->name, 'share_percent' => $asset->share_percent, 'note' => $asset->note,
+                    'total_value' => (string) $last?->total_value, 'share_value' => (string) $last?->share_value, 'date' => $last?->date->format('Y-m-d'),
+                ];
+            }),
+        ]]);
+    }
+}

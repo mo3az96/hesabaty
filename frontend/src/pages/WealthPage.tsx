@@ -1,42 +1,42 @@
+import type { ReactNode } from 'react';
+
 import { Money } from '@/components/Money';
+import { Row } from '@/components/Row';
 import { Failed, Loading } from '@/components/States';
 import { Card } from '@/components/ui/card';
 import { AccountPicker } from '@/features/operations/AccountPicker';
+import { Assets } from '@/features/wealth/AssetSection';
+import { GoldLots, GoldPriceCard } from '@/features/wealth/GoldSection';
+import { Jamiyas } from '@/features/wealth/JamiyaSection';
+import { WorthCard } from '@/features/wealth/WorthCard';
 import { ar } from '@/i18n/ar';
+import { useWealth } from '@/lib/data';
+import { dayName } from '@/lib/dates';
+import { isPositive } from '@/lib/money';
 import { useSummary } from '@/lib/summary';
 
-const isZero = (value: string) => !/[1-9]/.test(value);
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section>
+      <h2 className="mb-2 text-sm font-bold text-muted-foreground">{title}</h2>
+      {children}
+    </section>
+  );
+}
 
 export function WealthPage() {
   const summary = useSummary();
-  if (summary.isPending) return <Loading />;
-  if (summary.isError)
-    return <Failed error={summary.error} onRetry={() => void summary.refetch()} />;
+  const wealth = useWealth();
+  const failed = [summary, wealth].find((q) => q.isError);
+  if (failed) return <Failed error={failed.error} onRetry={() => void failed.refetch()} />;
+  if (!summary.data || !wealth.data) return <Loading />;
 
   const { accounts, net_worth } = summary.data;
-  const lines = Object.entries(net_worth.lines).filter(([, value]) => !isZero(value));
+  const { gold, project, jamiyas, assets } = wealth.data;
 
   return (
     <div className="space-y-5">
-      <Card className="bg-primary text-primary-foreground">
-        <p className="font-semibold">{ar.wealth.total}</p>
-        <Money value={net_worth.total} className="text-3xl [&>span]:text-primary-foreground/80" />
-        {net_worth.missing_prices.length > 0 && (
-          <p className="mt-1 text-sm font-semibold">{ar.home.missingPrices}</p>
-        )}
-        {lines.length > 0 && (
-          <dl className="mt-3 space-y-1 border-t border-primary-foreground/25 pt-3">
-            {lines.map(([key, value]) => (
-              <div key={key} className="flex justify-between gap-3">
-                <dt>{ar.wealth.lines[key as keyof typeof ar.wealth.lines]}</dt>
-                <dd>
-                  <Money value={value} className="[&>span]:text-primary-foreground/80" />
-                </dd>
-              </div>
-            ))}
-          </dl>
-        )}
-      </Card>
+      <WorthCard worth={net_worth} />
 
       <AccountPicker
         groups={[
@@ -49,14 +49,39 @@ export function WealthPage() {
             accounts: accounts.filter(
               // The loan with the household fund is only worth showing while there is one.
               (a) =>
-                !['wallet', 'savings', 'house'].includes(a.kind) &&
-                (a.kind !== 'fund_loan' || !isZero(a.balance)),
+                ['person', 'project', 'profit_due'].includes(a.kind) ||
+                (a.kind === 'fund_loan' && /[1-9]/.test(a.balance)),
             ),
           },
-          {
-            title: ar.wealth.houseNote,
-            accounts: accounts.filter((a) => a.kind === 'house'),
-          },
+        ]}
+      />
+
+      {isPositive(project.next_profit) && (
+        <Card>
+          <dl>
+            <Row label={`${ar.project.nextProfit}، ${dayName(project.next_date)}`}>
+              <Money value={project.next_profit} />
+            </Row>
+          </dl>
+        </Card>
+      )}
+
+      <Section title={ar.setup.steps.jamiya}>
+        <Jamiyas jamiyas={jamiyas} accounts={accounts} />
+      </Section>
+      <Section title={ar.setup.steps.gold}>
+        <div className="space-y-2">
+          <GoldLots lots={gold.lots} />
+          {gold.lots.length > 0 && <GoldPriceCard price={gold.price} />}
+        </div>
+      </Section>
+      <Section title={ar.assets.title}>
+        <Assets assets={assets} />
+      </Section>
+
+      <AccountPicker
+        groups={[
+          { title: ar.wealth.houseNote, accounts: accounts.filter((a) => a.kind === 'house') },
         ]}
       />
     </div>

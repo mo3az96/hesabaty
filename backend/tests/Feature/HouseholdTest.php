@@ -13,6 +13,7 @@ use Illuminate\Support\Str;
 beforeEach(function (): void {
     $this->travelTo('2027-01-01 10:00');
     book();
+    Setting::write('setup_done', true);
     $this->actingAs(User::factory()->create());
     $this->household = fn (string $query = '') => $this->getJson("/api/v1/household$query")->assertOk()->json('data');
     $this->startWeek = fn (string $week, string $amount, array $more = []) => $this->postJson("/api/v1/household/weeks/$week/start", ['uuid' => (string) Str::uuid(), 'amount' => $amount, ...$more]);

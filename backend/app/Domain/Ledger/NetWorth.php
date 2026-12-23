@@ -7,6 +7,7 @@ namespace App\Domain\Ledger;
 use App\Enums\AccountKind;
 use App\Enums\PriceKind;
 use App\Models\Account;
+use App\Models\Asset;
 use App\Models\GoldPiece;
 use App\Models\Price;
 use App\Support\Decimal;
@@ -16,7 +17,7 @@ use Brick\Math\RoundingMode;
 /** Everything that is mine, in EGP. The household fund never counts; a loan between it and me does. */
 final class NetWorth
 {
-    public const LINES = ['wallets', 'savings', 'usd', 'gold', 'project', 'profit_due', 'jamiya', 'people'];
+    public const LINES = ['wallets', 'savings', 'usd', 'gold', 'project', 'profit_due', 'jamiya', 'people', 'assets'];
 
     public function __construct(private readonly Balances $balances) {}
 
@@ -60,6 +61,9 @@ final class NetWorth
             } else {
                 $lines['gold'] = Decimal::money($fine->multipliedBy($gold)->dividedBy(24, 10, RoundingMode::HalfUp));
             }
+        }
+        foreach (Asset::query()->whereNull('archived_at')->get() as $asset) {
+            $lines['assets'] = $lines['assets']->plus($asset->valuationOn($on)->share_value ?? 0);
         }
         $total = array_reduce($lines, fn (BigDecimal $sum, BigDecimal $line): BigDecimal => $sum->plus($line), BigDecimal::zero());
 

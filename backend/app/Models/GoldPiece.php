@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property int $id
+ * @property string|null $description
  * @property int $karat
  * @property BigDecimal $weight
  * @property BigDecimal $cost

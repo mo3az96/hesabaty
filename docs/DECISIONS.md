@@ -54,6 +54,19 @@
 - The weekly budget has no built-in default (this repository is public); the household screen asks for it.
 - Payday is several operations saved in one transaction, with UUIDs derived from the form's, so sending it twice changes nothing.
 
+## Opening balances and wealth
+- Each account has at most one opening balance, all on the same day. The day is settled with the first balance saved; changing it in
+  the setup moves them all.
+- Nothing is recorded for the project until the setup is finished, so that profit is never worked out on half the balances.
+- The opening stake earns from its own day; later deposits after two months. Withdrawals come out of the newest deposit first.
+- Profit is recorded for each 1st of the month since the opening, once. Missed months are made up; a deleted one stays deleted.
+- Profit pays only what is due and unpaid of the jam'iya's instalments. Any shortfall is shown as a reminder, never taken from a wallet.
+- A jam'iya's opening is the instalments paid, less the payout if it was already received; below zero it is a debt.
+- The jam'iya's payout is not income: it is a transfer out of its account.
+- Gold is valued at the 24k price by purity. A 21k shop price is converted when it is entered.
+- Land counts at my share of its latest valuation. It has no movements.
+- The profit rate has no default in the code (this repository is public).
+
 ## Security
 - Sign-in is limited to 5 failures per address in 15 minutes. There is no limit across addresses: it would let a stranger lock the
   owner out.

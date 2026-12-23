@@ -21,6 +21,7 @@ import { MonthsPage } from '@/pages/MonthsPage';
 import { ContributorsPage, FixedItemsPage } from '@/pages/MonthlyLists';
 import { PaydayPage } from '@/pages/PaydayPage';
 import { SettingsPage } from '@/pages/SettingsPage';
+import { SetupPage, SetupStepPage } from '@/pages/SetupPage';
 import { TransferPage } from '@/pages/TransferPage';
 import { WealthPage } from '@/pages/WealthPage';
 
@@ -51,6 +52,8 @@ const router = createBrowserRouter([
       { path: '/settings/wallets', element: <WalletsPage /> },
       { path: '/settings/categories', element: <CategoriesPage /> },
       { path: '/settings/people', element: <PeoplePage /> },
+      { path: '/setup', element: <SetupPage /> },
+      { path: '/setup/:step', element: <SetupStepPage /> },
       { path: '/house', element: <HousePage /> },
       { path: '/payday', element: <PaydayPage /> },
       { path: '/settings/contributors', element: <ContributorsPage /> },

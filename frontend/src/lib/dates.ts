@@ -31,3 +31,13 @@ export function dayName(date: string): string {
   const day = new Date(`${date}T12:00:00Z`);
   return date.slice(0, 4) === now.slice(0, 4) ? long.format(day) : longWithYear.format(day);
 }
+
+const monthOnly = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+export function monthName(date: string): string {
+  return monthOnly.format(new Date(`${date}T12:00:00Z`));
+}

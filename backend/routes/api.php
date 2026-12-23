@@ -3,20 +3,27 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\AccountController;
+use App\Http\Controllers\Api\V1\AssetController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\BackupController;
 use App\Http\Controllers\Api\V1\BootstrapController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\ContributorController;
+use App\Http\Controllers\Api\V1\ExportController;
 use App\Http\Controllers\Api\V1\FixedItemController;
+use App\Http\Controllers\Api\V1\GoldController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\HouseholdController;
+use App\Http\Controllers\Api\V1\JamiyaController;
 use App\Http\Controllers\Api\V1\MonthController;
 use App\Http\Controllers\Api\V1\OperationController;
 use App\Http\Controllers\Api\V1\PaydayController;
 use App\Http\Controllers\Api\V1\PersonController;
 use App\Http\Controllers\Api\V1\PriceController;
 use App\Http\Controllers\Api\V1\SettingController;
+use App\Http\Controllers\Api\V1\SetupController;
 use App\Http\Controllers\Api\V1\SummaryController;
+use App\Http\Controllers\Api\V1\WealthController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 
@@ -56,5 +63,17 @@ Route::prefix('v1')->group(function (): void {
         Route::put('household/weeks/{start}', [HouseholdController::class, 'budget'])->where('start', '\d{4}-\d{2}-\d{2}');
         Route::post('household/weeks/{start}/start', [HouseholdController::class, 'start'])->where('start', '\d{4}-\d{2}-\d{2}');
         Route::apiResource('contributors', ContributorController::class)->only(['store', 'update']);
+
+        Route::get('setup', [SetupController::class, 'show']);
+        Route::put('setup', [SetupController::class, 'update']);
+        Route::get('wealth', WealthController::class);
+        Route::post('gold', [GoldController::class, 'store']);
+        Route::put('gold/{operation}', [GoldController::class, 'update']);
+        Route::apiResource('jamiyas', JamiyaController::class)->only(['store', 'update']);
+        Route::apiResource('assets', AssetController::class)->only(['store', 'update', 'destroy']);
+
+        Route::get('backups', [BackupController::class, 'index']);
+        Route::get('backups/{name}', [BackupController::class, 'show'])->where('name', '[\w.-]+');
+        Route::get('export/operations.csv', ExportController::class);
     });
 });

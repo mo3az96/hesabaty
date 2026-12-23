@@ -6,7 +6,7 @@ import { ar } from '@/i18n/ar';
 
 import { errorBody, errorMessage, http } from './api';
 import { confirm } from './confirm';
-import type { Bootstrap, Operation } from './types';
+import type { Bootstrap, Operation, Setup, Wealth } from './types';
 
 export function useBootstrap() {
   return useQuery({
@@ -28,6 +28,8 @@ export function refresh(client: QueryClient) {
       'household',
       'months',
       'payday',
+      'setup',
+      'wealth',
     ].map((key) => client.invalidateQueries({ queryKey: [key] })),
   );
 }
@@ -94,4 +96,18 @@ export function useDelete() {
       return false;
     }
   };
+}
+
+export function useWealth() {
+  return useQuery({
+    queryKey: ['wealth'],
+    queryFn: async () => (await http.get<{ data: Wealth }>('/wealth')).data.data,
+  });
+}
+
+export function useSetup() {
+  return useQuery({
+    queryKey: ['setup'],
+    queryFn: async () => (await http.get<{ data: Setup }>('/setup')).data.data,
+  });
 }
