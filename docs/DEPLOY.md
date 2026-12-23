@@ -63,6 +63,7 @@ Deletes all operations and balances, after a backup and after asking. Keeps the 
 contributors, fixed items, budget and prices.
 ```bash
 cd ~/apps/hesabaty/current && PHP artisan app:clear-data
+PHP artisan app:clear-data --lists   # those lists too, but not wallets, categories and prices
 ```
 
 ## Notes

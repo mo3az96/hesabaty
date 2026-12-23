@@ -182,6 +182,21 @@ it('lists and hands out backups, to the owner only', function (): void {
     $this->getJson('/api/v1/export/operations.csv')->assertUnauthorized();
 });
 
+it('clears the lists as well when asked', function (): void {
+    $this->mock(Backups::class)->shouldReceive('make')->andReturn(true);
+    $book = book();
+    $item = $this->postJson('/api/v1/fixed-items', ['name' => 'Rent', 'amount' => '10', 'person_id' => $book->person->person_id])->assertCreated()->json('data.id');
+    $this->postJson('/api/v1/contributors', ['name' => 'A', 'amount' => '10'])->assertCreated();
+    record('expense', ['on' => 'pocket', 'amount' => '10', 'description' => 'Rent', 'fixed_item_id' => $item]);
+    Setting::write('weekly_budget', '700');
+
+    $this->artisan('app:clear-data --lists')->expectsQuestion('Type "clear" to go on', 'clear')->assertSuccessful();
+    foreach (['operations', 'people', 'contributors', 'fixed_items'] as $table) {
+        expect(DB::table($table)->count())->toBe(0);
+    }
+    expect(Setting::read('weekly_budget'))->toBeNull()->and(Account::count())->toBe(10)->and(DB::table('categories')->count())->toBeGreaterThan(0);
+});
+
 it('clears trial data only after a backup, and keeps the lists', function (): void {
     $backups = $this->mock(Backups::class);
     $backups->shouldReceive('make')->andReturn(false, true);
