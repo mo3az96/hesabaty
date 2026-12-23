@@ -1,6 +1,6 @@
 # Deploying
 
-A push to `rebuild` (after the cutover: `main`) runs all tests and then releases, if the repository variable `DEPLOY_ENABLED` is `true`.
+A push to `main` runs all tests and then releases, if the repository variable `DEPLOY_ENABLED` is `true`.
 On the server:
 
 ```

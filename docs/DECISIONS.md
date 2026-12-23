@@ -124,5 +124,5 @@
 
 ## Deployment
 - Assets and `vendor/` are built in GitHub Actions and uploaded as a release folder; the server needs neither Node nor Composer.
-- Until the cutover, deploys come from `rebuild`, because `main` still publishes the old app.
+- Deploys come from `main` only. The old app, which kept its data in Google Sheets, is the tag `v4-sheets`.
 - Development uses ports 8010 and 5183.

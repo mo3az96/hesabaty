@@ -58,12 +58,12 @@ jobs:
 
   deploy:
     needs: [backend, frontend]
-    # `rebuild` until the cutover, `main` after it. DEPLOY_ENABLED is a repository variable.
+    # Only `main`. DEPLOY_ENABLED is a repository variable.
     if: >-
       github.event_name == 'push' && vars.DEPLOY_ENABLED == 'true' &&
-      (github.ref == 'refs/heads/rebuild' || github.ref == 'refs/heads/main')
+      github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    # Its secrets are only given to those two branches.
+    # Holds the server's secrets.
     environment: production
     concurrency:
       group: deploy
