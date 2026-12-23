@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domain\Ledger;
 
+use App\Enums\OperationType;
 use App\Models\Account;
 use App\Models\Operation;
+use App\Support\Amount;
 use App\Support\ArabicText;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -39,6 +41,32 @@ final class Ledger
     public function recordTogether(array $all, bool $acceptNegative = false): array
     {
         return DB::transaction(fn (): array => array_map(fn (OperationData $data): Operation => $this->record($data, $acceptNegative), $all));
+    }
+
+    /**
+     * What saving would do, without saving it.
+     *
+     * @return array{type: OperationType, movements: list<array{account: Account, before: BigDecimal, change: BigDecimal, after: BigDecimal}>, effects: list<array<string, mixed>>, settled: array<string, mixed>, warnings: list<string>}
+     */
+    public function preview(OperationData $data, ?Operation $replacing = null): array
+    {
+        DB::beginTransaction();
+        try {
+            $chart = Chart::locked();
+            if ($replacing !== null) {
+                $this->clear($replacing);
+            }
+            $draft = $this->rules->build($data, $chart, $this->balances);
+            $movements = [];
+            foreach ($draft->movements as $accountId => $change) {
+                $before = $this->balances->of($accountId);
+                $movements[] = ['account' => $chart->account($accountId), 'before' => $before, 'change' => $change, 'after' => $before->plus($change)];
+            }
+
+            return ['type' => $draft->type, 'movements' => $movements, 'effects' => $draft->effects, 'settled' => $draft->settled, 'warnings' => $this->negatives($draft, $chart)];
+        } finally {
+            DB::rollBack();
+        }
     }
 
     public function change(Operation $operation, OperationData $data, int $version, bool $acceptNegative = false): Operation
@@ -114,8 +142,8 @@ final class Ledger
     private function write(Operation $operation, OperationData $data, Chart $chart, bool $acceptNegative): Operation
     {
         $draft = $this->rules->build($data, $chart, $this->balances);
-        if (! $acceptNegative) {
-            $this->warnIfNegative($draft, $chart);
+        if (! $acceptNegative && ($warnings = $this->negatives($draft, $chart)) !== []) {
+            throw new NegativeBalance($warnings);
         }
         $data = $data->with($draft->settled);
 
@@ -124,6 +152,7 @@ final class Ledger
             'date' => $data->date,
             'description' => $data->description,
             'description_key' => $data->description === null ? null : ArabicText::key($data->description),
+            'search_key' => ArabicText::key("{$data->description} {$data->note}"),
             'category_id' => $draft->categoryId,
             'person_id' => $data->person_id,
             'note' => $data->note,
@@ -147,7 +176,8 @@ final class Ledger
         return $operation;
     }
 
-    private function warnIfNegative(Draft $draft, Chart $chart): void
+    /** @return list<string> */
+    private function negatives(Draft $draft, Chart $chart): array
     {
         $balances = $this->balances->all();
         $warnings = [];
@@ -158,13 +188,12 @@ final class Ledger
                 $warnings[] = $this->negative($account, $after);
             }
         }
-        if ($warnings !== []) {
-            throw new NegativeBalance($warnings);
-        }
+
+        return $warnings;
     }
 
     private function negative(Account $account, BigDecimal $after): string
     {
-        return __('ledger.will_be_negative', ['account' => $account->name, 'balance' => (string) $after]);
+        return __('ledger.will_be_negative', ['account' => $account->name, 'balance' => Amount::text($after, $account->currency)]);
     }
 }

@@ -22,7 +22,7 @@ class AccountResource extends JsonResource
     {
         return [
             'id' => $this->id, 'kind' => $this->kind->value, 'key' => $this->system_key, 'name' => $this->name,
-            'currency' => $this->currency, 'balance' => (string) ($this->balance ?? '0.00'),
+            'currency' => $this->currency, 'person_id' => $this->person_id, 'archived' => $this->archived_at !== null, 'balance' => (string) ($this->balance ?? '0.00'),
         ];
     }
 }

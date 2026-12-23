@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests;
+
+use App\Domain\Ledger\OperationData;
+use App\Enums\Direction;
+use App\Enums\OperationType;
+use App\Rules\DecimalString;
+use App\Support\ArabicText;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class OperationRequest extends FormRequest
+{
+    private const DECIMALS = ['amount', 'to_amount', 'rate', 'fee', 'actual'];
+
+    protected function prepareForValidation(): void
+    {
+        foreach (self::DECIMALS as $name) {
+            $value = $this->input($name);
+            if (is_string($value)) {
+                $this->merge([$name => str_replace([',', ' '], '', ArabicText::digits($value)) ?: null]);
+            }
+        }
+    }
+
+    /** @return array<string, mixed> */
+    public function rules(): array
+    {
+        $type = OperationType::tryFrom((string) $this->input('type'));
+        $spending = in_array($type, [OperationType::Expense, OperationType::HouseExpense], true);
+        $isAdjustment = $type === OperationType::Adjustment;
+
+        return [
+            'uuid' => [Rule::requiredIf($this->isMethod('POST') && ! $this->routeIs('operations.preview')), 'uuid'],
+            'type' => ['required', Rule::in($this->allowedTypes())],
+            // A day ahead, for a phone whose clock is already past midnight.
+            'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before_or_equal:tomorrow'],
+            'amount' => [Rule::requiredIf(! $isAdjustment), 'nullable', new DecimalString(signed: $isAdjustment)],
+            'to_amount' => ['nullable', new DecimalString],
+            'rate' => ['nullable', new DecimalString(places: 6)],
+            'fee' => ['nullable', new DecimalString],
+            'actual' => ['nullable', new DecimalString(signed: true)],
+            'account_id' => ['required', 'integer', 'exists:accounts,id'],
+            'to_account_id' => [Rule::requiredIf((bool) $type?->isTransfer()), 'nullable', 'integer', 'exists:accounts,id'],
+            'category_id' => ['nullable', 'integer', Rule::exists('categories', 'id')->where('direction', ($type === OperationType::Income ? Direction::Income : Direction::Expense)->value)],
+            'person_id' => ['nullable', 'integer', 'exists:people,id'],
+            'description' => [Rule::requiredIf($spending && ! $this->routeIs('operations.preview')), 'nullable', 'string', 'max:200'],
+            'note' => ['nullable', 'string', 'max:1000'],
+            'as_loan' => ['nullable', 'boolean'],
+            'accept_negative' => ['boolean'],
+            'version' => [Rule::requiredIf($this->isMethod('PUT')), 'integer'],
+        ];
+    }
+
+    public function operation(?string $uuid = null): OperationData
+    {
+        $input = $this->safe()->except(['accept_negative', 'version']);
+
+        return OperationData::from([...$input, 'uuid' => $uuid ?? $input['uuid'] ?? '']);
+    }
+
+    /** @return list<string> */
+    private function allowedTypes(): array
+    {
+        return array_values(array_map(fn (OperationType $t): string => $t->value, array_filter(OperationType::cases(), fn (OperationType $t): bool => $t->isTransfer()
+            || in_array($t, [OperationType::Expense, OperationType::Income, OperationType::HouseExpense, OperationType::Adjustment], true))));
+    }
+}
