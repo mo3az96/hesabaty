@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -16,26 +16,38 @@ interface Backup {
   at: string;
 }
 
-const when = (backup: Backup) => `${dayName(backup.at.slice(0, 10))} ${backup.at.slice(11, 16)}`;
+const at = (moment: string) => `${dayName(moment.slice(0, 10))} ${moment.slice(11, 16)}`;
+const when = (backup: Backup) => at(backup.at);
 
 export function BackupCard() {
+  const client = useQueryClient();
   const backups = useQuery({
     queryKey: ['backups'],
-    queryFn: async () => (await http.get<{ data: Backup[] }>('/backups')).data.data,
+    queryFn: async () =>
+      (await http.get<{ data: Backup[]; downloaded_at: string | null }>('/backups')).data,
   });
   const [busy, setBusy] = useState(false);
-  const [last, ...older] = backups.data ?? [];
+  const [last, ...older] = backups.data?.data ?? [];
 
-  const get = async (path: string, name: string) => {
+  const get = async (path: string, name: string, then?: () => Promise<void>) => {
     setBusy(true);
     try {
       await download(path, name);
+      await then?.();
     } catch (error) {
       toast.error(errorMessage(error));
     } finally {
       setBusy(false);
     }
   };
+
+  const getBackup = ({ name }: Backup) =>
+    get(`/backups/${name}`, `hesabaty-${name}`, async () => {
+      await http.post('/backups/downloaded');
+      await Promise.all(
+        ['backups', 'summary'].map((key) => client.invalidateQueries({ queryKey: [key] })),
+      );
+    });
 
   return (
     <Card className="space-y-3">
@@ -50,12 +62,19 @@ export function BackupCard() {
               : ar.backup.none}
         <span className="block text-sm text-muted-foreground">{ar.backup.hint}</span>
       </p>
+      {backups.data && (
+        <p>
+          {backups.data.downloaded_at
+            ? `${ar.backup.downloaded}: ${at(backups.data.downloaded_at)}`
+            : ar.backup.neverDownloaded}
+        </p>
+      )}
       {last && (
         <Button
           variant="outline"
           className="w-full"
           disabled={busy}
-          onClick={() => void get(`/backups/${last.name}`, `hesabaty-${last.name}`)}
+          onClick={() => void getBackup(last)}
         >
           <Download />
           {ar.backup.download}
@@ -84,7 +103,7 @@ export function BackupCard() {
                   size="icon"
                   aria-label={`${ar.backup.download} ${when(backup)}`}
                   disabled={busy}
-                  onClick={() => void get(`/backups/${backup.name}`, `hesabaty-${backup.name}`)}
+                  onClick={() => void getBackup(backup)}
                 >
                   <Download />
                 </Button>

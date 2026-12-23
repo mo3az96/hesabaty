@@ -8,6 +8,7 @@ use App\Models\Month;
 use App\Models\Operation;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\Backups;
 use Illuminate\Support\Str;
 
 beforeEach(function (): void {
@@ -17,6 +18,9 @@ beforeEach(function (): void {
     // Prices do not age here.
     Setting::write('price_fixed_usd_egp', true);
     Setting::write('price_fixed_gold_24k', true);
+    // Nor do backups.
+    $this->partialMock(Backups::class)->shouldReceive('all')->andReturn([['name' => 'a.zip', 'size' => 1, 'at' => '2028-01-01T00:00:00+02:00']]);
+    Setting::write('backup_downloaded_at', '2028-01-01T00:00:00+02:00');
     $this->actingAs(User::factory()->create());
     $this->household = fn (string $query = '') => $this->getJson("/api/v1/household$query")->assertOk()->json('data');
     $this->startWeek = fn (string $week, string $amount, array $more = []) => $this->postJson("/api/v1/household/weeks/$week/start", ['uuid' => (string) Str::uuid(), 'amount' => $amount, ...$more]);

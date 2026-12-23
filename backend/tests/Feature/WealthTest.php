@@ -195,6 +195,40 @@ it('lists and hands out backups, to the owner only', function (): void {
     $this->getJson('/api/v1/export/operations.csv')->assertUnauthorized();
 });
 
+it('asks for a copy of the backup elsewhere after a week without one', function (): void {
+    $kinds = fn (): array => array_values(array_intersect(array_column($this->getJson('/api/v1/summary')->json('data.reminders'), 'kind'), ['backup', 'backup_none', 'backup_download']));
+    // The files' own dates are the real clock's, so the copies are made to look fresh every day.
+    $on = function (string $time): void {
+        $this->travelTo($time);
+        Storage::disk('backups')->put('hesabaty/a.zip', 'zip');
+        touch(Storage::disk('backups')->path('hesabaty/a.zip'), now()->getTimestamp());
+    };
+    $this->travelTo('2027-01-01 20:00');
+    expect($kinds())->toBe(['backup_none']);
+    $on('2027-01-20 20:00');
+    expect($kinds())->toBe([]);
+
+    ($this->setup)(['done' => true])->assertNoContent();
+    $on('2027-01-26 23:00');
+    expect($kinds())->toBe([]);
+    $on('2027-01-27 08:00');
+    expect($kinds())->toBe(['backup_download']);
+
+    // Fetching the file is not enough: it counts once the app says it arrived.
+    $this->get('/api/v1/backups/a.zip')->assertOk();
+    $this->getJson('/api/v1/backups')->assertJsonPath('downloaded_at', null);
+    $this->postJson('/api/v1/backups/downloaded')->assertNoContent();
+    $this->getJson('/api/v1/backups')->assertJsonPath('downloaded_at', now()->toAtomString());
+    expect($kinds())->toBe([]);
+    $on('2027-02-02 23:00');
+    expect($kinds())->toBe([]);
+    $on('2027-02-03 08:00');
+    expect($kinds())->toBe(['backup_download']);
+
+    app('auth')->forgetGuards();
+    $this->postJson('/api/v1/backups/downloaded')->assertUnauthorized();
+});
+
 it('clears the lists as well when asked', function (): void {
     $this->mock(Backups::class)->shouldReceive('make')->andReturn(true);
     $book = book();
@@ -219,6 +253,7 @@ it('clears trial data only after a backup, and keeps the lists', function (): vo
     ($this->jamiya)();
     Setting::write('weekly_budget', '700');
     Setting::write('setup_done', true);
+    Setting::write('backup_downloaded_at', '2027-01-01T10:00:00+02:00');
     $count = Operation::count();
 
     $this->artisan('app:clear-data')->expectsQuestion('Type "clear" to go on', 'no')->assertFailed();
@@ -228,5 +263,5 @@ it('clears trial data only after a backup, and keeps the lists', function (): vo
     $this->artisan('app:clear-data')->expectsQuestion('Type "clear" to go on', 'clear')->assertSuccessful();
     expect(Operation::withTrashed()->count())->toBe(0)->and(DB::table('gold_lots')->count())->toBe(0)->and(Account::count())->toBe(10)->and(worth())->toBe('0.00')
         ->and(DB::table('contributors')->count())->toBe(1)->and($book->person->person()->exists())->toBeTrue()
-        ->and(Setting::read('weekly_budget'))->toBe('700')->and(Setting::read('setup_done', false))->toBeFalse();
+        ->and(Setting::read('weekly_budget'))->toBe('700')->and(Setting::read('setup_done', false))->toBeFalse()->and(Setting::read('backup_downloaded_at'))->toBeNull();
 });

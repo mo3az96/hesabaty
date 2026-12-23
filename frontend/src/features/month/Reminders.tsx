@@ -15,6 +15,8 @@ const pages: Record<Reminder['kind'], (reminder: Reminder) => string> = {
   jamiya: (r) => `/transfer?to=${r.account_id}`,
   payout: (r) => `/transfer?from=${r.account_id}`,
   backup: () => '/settings',
+  backup_none: () => '/settings',
+  backup_download: () => '/settings',
   loan: (r) => `/wealth/people/${r.account_id}`,
   price_jump: () => '/settings/prices',
   price_stale: () => '/settings/prices',
@@ -25,7 +27,7 @@ const pages: Record<Reminder['kind'], (reminder: Reminder) => string> = {
 export function Reminders({ reminders }: { reminders: Summary['reminders'] }) {
   return reminders.map((reminder) => {
     const { kind, amount, name, account_id } = reminder;
-    const Icon = ['shortfall', 'backup', 'price_jump', 'price_stale'].includes(kind)
+    const Icon = ['shortfall', 'backup', 'backup_none', 'price_jump', 'price_stale'].includes(kind)
       ? TriangleAlert
       : CalendarClock;
     return (

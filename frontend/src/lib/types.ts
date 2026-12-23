@@ -40,6 +40,8 @@ export interface Summary {
       | 'jamiya'
       | 'payout'
       | 'backup'
+      | 'backup_none'
+      | 'backup_download'
       | 'loan'
       | 'price_jump'
       | 'price_stale'

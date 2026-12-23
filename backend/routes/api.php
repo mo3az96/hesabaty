@@ -96,6 +96,7 @@ Route::prefix('v1')->group(function (): void {
         Route::get('reports/worth', [ReportController::class, 'worth']);
 
         Route::get('backups', [BackupController::class, 'index']);
+        Route::post('backups/downloaded', [BackupController::class, 'downloaded']);
         Route::get('backups/{name}', [BackupController::class, 'show'])->where('name', '[\w.-]+');
         Route::get('export/operations.csv', ExportController::class);
     });

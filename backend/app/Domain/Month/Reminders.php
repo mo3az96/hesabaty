@@ -89,8 +89,13 @@ final class Reminders
             $list[] = ['kind' => 'zakat'];
         }
         $backup = $this->backups->all()[0] ?? null;
-        if ($backup !== null && now()->subDays(2)->isAfter($backup['at'])) {
+        if ($backup === null) {
+            $list[] = ['kind' => 'backup_none'];
+        } elseif (now()->subDays(2)->isAfter($backup['at'])) {
             $list[] = ['kind' => 'backup'];
+        }
+        if ($backup !== null && $this->backups->downloadIsDue()) {
+            $list[] = ['kind' => 'backup_download'];
         }
 
         return $list;

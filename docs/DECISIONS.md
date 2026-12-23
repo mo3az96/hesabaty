@@ -123,6 +123,11 @@
   connection. Signing out clears all of it, after a warning if something is unsent. Until then it can be read by whoever unlocks the phone.
 - The app opens from its stored files. A new version installs in the background and offers itself; it never reloads by itself.
 
+## Backups
+- Every copy lives on the server, so the app reminds me when 7 days pass without downloading one, counted from the end of the setup until
+  the first. A download counts when the whole file has arrived, not when it was asked for. The operations' CSV does not count.
+- No backup at all is a warning of its own. Clearing the trial data forgets its downloads.
+
 ## Security
 - Sign-in is limited to 5 failures per address in 15 minutes. There is no limit across addresses: it would let a stranger lock the
   owner out.

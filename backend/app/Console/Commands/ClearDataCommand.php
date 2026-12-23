@@ -44,7 +44,7 @@ class ClearDataCommand extends Command
                 DB::table($table)->delete();
             }
             DB::table('accounts')->whereIn('kind', [AccountKind::Person->value, AccountKind::Jamiya->value])->delete();
-            Setting::query()->whereIn('key', ['setup_done', 'opening_date'])->delete();
+            Setting::query()->whereIn('key', ['setup_done', 'opening_date', 'backup_downloaded_at'])->delete();
             if ($lists) {
                 foreach (['fixed_items', 'contributors', 'people'] as $table) {
                     DB::table($table)->delete();

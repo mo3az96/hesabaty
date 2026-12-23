@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Models\Setting;
 use Illuminate\Database\Connection;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
@@ -13,6 +15,10 @@ use ZipArchive;
 /** The database backups on this server: made nightly and before every update. */
 class Backups
 {
+    private const DOWNLOADED = 'backup_downloaded_at';
+
+    private const REMIND_AFTER_DAYS = 7;
+
     /** @return list<array{name: string, size: int, at: string}> newest first */
     public function all(): array
     {
@@ -31,6 +37,29 @@ class Backups
         $path = config('backup.backup.name').'/'.basename($name);
 
         return str_ends_with($name, '.zip') && Storage::disk('backups')->exists($path) ? Storage::disk('backups')->path($path) : null;
+    }
+
+    /** Called once a copy has arrived on a device of mine. */
+    public function downloaded(): void
+    {
+        Setting::write(self::DOWNLOADED, now()->toAtomString());
+    }
+
+    public function lastDownload(): ?string
+    {
+        return Setting::read(self::DOWNLOADED);
+    }
+
+    /** All copies here are lost if this server is. Counts from the end of the setup until there is a first download. */
+    public function downloadIsDue(): bool
+    {
+        $setup = Setting::query()->find('setup_done');
+        if ($setup === null || ! $setup->value) {
+            return false;
+        }
+        $since = $this->lastDownload() ?? $setup->created_at;
+
+        return $since !== null && Carbon::parse($since)->setTimezone(config('app.timezone'))->startOfDay()->addDays(self::REMIND_AFTER_DAYS)->lessThanOrEqualTo(today());
     }
 
     public function make(): bool

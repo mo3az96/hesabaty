@@ -436,6 +436,8 @@ export const ar = {
     download: 'نزّل آخر نسخة',
     csv: 'نزّل كل العمليات (Excel)',
     older: 'نسخ أقدم',
+    downloaded: 'آخر مرة نزّلت نسخة',
+    neverDownloaded: 'لسه منزّلتش أي نسخة عندك',
   },
   statement: {
     title: 'كشف الحساب',
@@ -453,6 +455,8 @@ export const ar = {
     jamiya: 'باقي عليك في',
     payout: 'دورك تقبض',
     backup: 'آخر نسخة احتياطية قديمة',
+    backup_none: 'مفيش أي نسخة احتياطية',
+    backup_download: 'نزّل نسخة احتياطية عندك',
     payday: 'الشهر بدأ. قبضت؟',
     week: 'ابدأ أسبوع البيت الجديد',
     shortfall: 'صندوق البيت ناقصه الشهر ده',
