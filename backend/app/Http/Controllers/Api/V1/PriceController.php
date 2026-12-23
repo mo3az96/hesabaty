@@ -17,7 +17,7 @@ final class PriceController extends Controller
 {
     public function store(Request $request): JsonResponse
     {
-        $request->merge(['value' => ArabicText::digits((string) $request->input('value'))]);
+        $request->merge(['value' => str_replace([',', ' '], '', ArabicText::digits((string) $request->input('value')))]);
         $input = $request->validate(['kind' => ['required', 'in:'.PriceKind::UsdEgp->value], 'value' => ['required', new DecimalString(places: 6), 'not_regex:/^[0.]+$/']]);
         $price = Price::query()->create([...$input, 'source' => 'manual', 'effective_at' => now()]);
 

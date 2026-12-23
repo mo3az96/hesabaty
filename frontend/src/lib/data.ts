@@ -19,9 +19,16 @@ export function useBootstrap() {
 /** Everything on screen that a saved operation may have changed. */
 export function refresh(client: QueryClient) {
   return Promise.all(
-    ['bootstrap', 'summary', 'operations', 'preview', 'uncategorised'].map((key) =>
-      client.invalidateQueries({ queryKey: [key] }),
-    ),
+    [
+      'bootstrap',
+      'summary',
+      'operations',
+      'preview',
+      'uncategorised',
+      'household',
+      'months',
+      'payday',
+    ].map((key) => client.invalidateQueries({ queryKey: [key] })),
   );
 }
 
@@ -32,17 +39,24 @@ export async function saveOperation(
   input: OperationInput,
   editing?: Operation,
 ): Promise<Operation | null> {
-  const send = (accept_negative: boolean) =>
-    editing
+  return askingFirst(async (accept_negative) => {
+    const { data } = await (editing
       ? http.put<{ data: Operation }>(`/operations/${editing.id}`, {
           ...input,
           version: editing.version,
           accept_negative,
         })
-      : http.post<{ data: Operation }>('/operations', { ...input, accept_negative });
+      : http.post<{ data: Operation }>('/operations', { ...input, accept_negative }));
+    return data.data;
+  });
+}
 
+/** Runs a save, and again with consent if it would take a wallet below zero. Null means the user said no. */
+export async function askingFirst<T>(
+  send: (accept_negative: boolean) => Promise<T>,
+): Promise<T | null> {
   try {
-    return (await send(false)).data.data;
+    return await send(false);
   } catch (error) {
     const body = errorBody(error) as { kind?: string; warnings?: string[] };
     if (!(error instanceof AxiosError) || body.kind !== 'negative_balance') throw error;
@@ -51,7 +65,7 @@ export async function saveOperation(
       lines: body.warnings ?? [],
       action: ar.common.continueAnyway,
     });
-    return yes ? (await send(true)).data.data : null;
+    return yes ? send(true) : null;
   }
 }
 

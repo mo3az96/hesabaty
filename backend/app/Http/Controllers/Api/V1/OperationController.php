@@ -8,6 +8,7 @@ use App\Domain\Ledger\Explain;
 use App\Domain\Ledger\Ledger;
 use App\Domain\Ledger\OperationSearch;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\AmountRequest;
 use App\Http\Requests\OperationIndexRequest;
 use App\Http\Requests\OperationRequest;
 use App\Http\Resources\OperationResource;
@@ -44,6 +45,14 @@ final class OperationController extends Controller
     public function update(OperationRequest $request, Operation $operation): OperationResource
     {
         return $this->resource($this->ledger->change($operation, $request->operation($operation->uuid), $request->integer('version'), $request->boolean('accept_negative')));
+    }
+
+    /** Corrects the amount, date or note of an operation that has no form of its own. Everything else about it stays. */
+    public function amount(AmountRequest $request, Operation $operation): OperationResource
+    {
+        $data = $this->ledger->entered($operation)->with($request->safe()->only(['amount', 'date', 'note']));
+
+        return $this->resource($this->ledger->change($operation, $data, $request->integer('version'), $request->boolean('accept_negative')));
     }
 
     public function destroy(Request $request, Operation $operation): Response

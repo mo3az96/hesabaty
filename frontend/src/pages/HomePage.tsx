@@ -4,6 +4,8 @@ import { Link } from 'react-router-dom';
 import { Money } from '@/components/Money';
 import { Failed, Loading } from '@/components/States';
 import { Card, CardTitle } from '@/components/ui/card';
+import { UnpaidItems } from '@/features/month/FixedItems';
+import { Reminders } from '@/features/month/Reminders';
 import { AccountPicker } from '@/features/operations/AccountPicker';
 import { ar } from '@/i18n/ar';
 import { useBootstrap } from '@/lib/data';
@@ -16,13 +18,14 @@ const action =
 
 export function HomePage() {
   const summary = useSummary();
-  const habits = useBootstrap().data?.transfers ?? [];
+  const data = useBootstrap().data;
+  const habits = data?.transfers ?? [];
 
   if (summary.isPending) return <Loading />;
   if (summary.isError)
     return <Failed error={summary.error} onRetry={() => void summary.refetch()} />;
 
-  const { accounts, month, net_worth } = summary.data;
+  const { accounts, month, net_worth, week, unpaid, reminders } = summary.data;
   const byKey = (key: string) => accounts.find((a) => a.key === key);
   const [pocket, drawer] = [byKey('pocket'), byKey('drawer')];
   const cash = accounts.filter((a) => ['wallet', 'savings', 'house'].includes(a.kind));
@@ -38,6 +41,7 @@ export function HomePage() {
 
   return (
     <div className="space-y-4">
+      <Reminders reminders={reminders} />
       <AccountPicker
         groups={[{ accounts: [pocket, drawer, ...rest].filter((a): a is Account => !!a) }]}
       />
@@ -56,7 +60,7 @@ export function HomePage() {
         {pocket && drawer && (
           <Link
             to={`/transfer?from=${drawer.id}&to=${pocket.id}`}
-            className={`${action} border bg-card text-sm`}
+            className={`${action} basis-[45%] border bg-card text-sm`}
           >
             {ar.transfer.fromDrawer}
           </Link>
@@ -65,7 +69,7 @@ export function HomePage() {
           <Link
             key={`${from.id}-${to.id}`}
             to={`/transfer?from=${from.id}&to=${to.id}`}
-            className={`${action} border bg-card text-sm`}
+            className={`${action} basis-[45%] border bg-card text-sm`}
           >
             {from.name} ← {to.name}
           </Link>
@@ -73,7 +77,12 @@ export function HomePage() {
       </div>
 
       <Card>
-        <CardTitle>{month ? month.label : ar.home.month}</CardTitle>
+        <div className="flex items-start justify-between">
+          <CardTitle>{month ? month.label : ar.home.month}</CardTitle>
+          <Link to="/payday" className="-mt-2.5 flex h-11 items-center px-2 font-bold text-primary">
+            {ar.payday.title}
+          </Link>
+        </div>
         {month ? (
           <dl className="grid grid-cols-3 gap-2 text-center">
             {(
@@ -95,6 +104,25 @@ export function HomePage() {
           <p className="text-muted-foreground">{ar.home.noMonth}</p>
         )}
       </Card>
+
+      {week && (
+        <Link
+          to="/house"
+          className="flex items-center justify-between gap-3 rounded-xl border bg-card p-4 hover:bg-accent/50"
+        >
+          <span>
+            <span className="block font-bold">{ar.home.houseWeek}</span>
+            <span className="text-sm text-muted-foreground">
+              {ar.house.daysLeft}: {week.days_left}
+            </span>
+          </span>
+          <Money
+            value={week.left ?? '0'}
+            className={`text-xl ${isNegative(week.left ?? '0') ? 'text-expense' : ''}`}
+          />
+        </Link>
+      )}
+      {data && <UnpaidItems data={data} unpaid={unpaid} />}
 
       <Link
         to="/wealth"

@@ -43,6 +43,17 @@
 - An account can be archived only at zero balance. Built-in household accounts and automatic categories can only be renamed.
 - The dollar rate is typed in settings until automatic prices arrive in sprint 5.
 
+## Months and the household
+- The month's label follows its start date; a payday after the 15th names the following month. The payday reminder uses the same rule.
+- Until the next month starts, the last week stretches to today, because a late payday leaves those days in the old month.
+- A short week's default share is rounded to whole pounds: it is cash.
+- A week counts as started once money moves from the household drawer to the week's wallet during it, from any screen.
+- "Left this week" is what the week's wallet holds, so a leftover carried over is on top of the new budget.
+- My contribution is recognised from my transfers to the household, wherever they were entered. Expected contributions use today's
+  list and amounts, also when looking at an old month.
+- The weekly budget has no built-in default (this repository is public); the household screen asks for it.
+- Payday is several operations saved in one transaction, with UUIDs derived from the form's, so sending it twice changes nothing.
+
 ## Security
 - Sign-in is limited to 5 failures per address in 15 minutes. There is no limit across addresses: it would let a stranger lock the
   owner out.

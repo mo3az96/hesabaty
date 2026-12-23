@@ -3,6 +3,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 
 import { Failed, Loading } from '@/components/States';
 import { WithData } from '@/components/WithData';
+import { AmountForm } from '@/features/operations/AmountForm';
+import { hasForm } from '@/features/operations/describe';
 import { EntryForm } from '@/features/operations/EntryForm';
 import { TransferForm } from '@/features/operations/TransferForm';
 import { http } from '@/lib/api';
@@ -31,6 +33,8 @@ export function EditPage() {
       {(data) =>
         editing.is_transfer ? (
           <TransferForm data={data} editing={editing} onSaved={back} />
+        ) : !hasForm(editing) ? (
+          <AmountForm data={data} editing={editing} onSaved={back} />
         ) : (
           <EntryForm
             data={data}

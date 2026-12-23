@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDownUp, ChevronDown, MoveDown } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 
 import { AccountCard } from '@/components/AccountCard';
@@ -15,6 +15,7 @@ import { ar } from '@/i18n/ar';
 import { errorBody, errorMessage, http } from '@/lib/api';
 import { refresh, saveOperation, useDelete } from '@/lib/data';
 import { today } from '@/lib/dates';
+import { useDebounced } from '@/lib/debounce';
 import { finished, formatAmount, formatPlain, isNegative, isPositive } from '@/lib/money';
 import type { Account, Bootstrap, Operation, Preview } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -79,16 +80,6 @@ function Side({
       </div>
     </div>
   );
-}
-
-function useDebounced<T>(value: T, ms: number): T {
-  const [settled, setSettled] = useState(value);
-  const text = JSON.stringify(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(JSON.parse(text) as T), ms);
-    return () => clearTimeout(timer);
-  }, [text, ms]);
-  return settled;
 }
 
 /** Money from anywhere to anywhere. The server works out what it means and says it before saving. */

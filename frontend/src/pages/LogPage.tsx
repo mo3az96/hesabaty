@@ -1,5 +1,5 @@
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
-import { House, ReceiptText, SearchX, SlidersHorizontal, X } from 'lucide-react';
+import { ReceiptText, SearchX, SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 
@@ -11,15 +11,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Sheet } from '@/components/ui/sheet';
 import { WithData } from '@/components/WithData';
-import { describe } from '@/features/operations/describe';
-import { OperationSheet } from '@/features/operations/OperationSheet';
+import { OperationList } from '@/features/operations/OperationList';
 import { selectClass } from '@/components/ui/select';
 import { ar } from '@/i18n/ar';
 import { http } from '@/lib/api';
 import { dayName } from '@/lib/dates';
 import { finished, isPositive } from '@/lib/money';
 import type { Bootstrap, Operation } from '@/lib/types';
-import { cn } from '@/lib/utils';
 
 interface Page {
   data: Operation[];
@@ -136,55 +134,10 @@ function FilterSheet({
   );
 }
 
-function Row({
-  operation,
-  data,
-  onOpen,
-}: {
-  operation: Operation;
-  data: Bootstrap;
-  onOpen: () => void;
-}) {
-  const view = describe(operation, data);
-
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="flex min-h-16 w-full items-center gap-3 px-4 py-2.5 text-start hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-    >
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1.5 font-bold">
-          {view.household && (
-            <House
-              aria-label={ar.entry.household}
-              className="size-4 shrink-0 text-muted-foreground"
-            />
-          )}
-          <span className="truncate">{view.title}</span>
-        </span>
-        <span className="block truncate text-sm text-muted-foreground">
-          {view.details.join('، ')}
-        </span>
-      </span>
-      <Money
-        value={view.direction === 'expense' ? `-${view.amount}` : view.amount}
-        currency={view.currency}
-        className={cn(
-          view.direction === 'expense' && 'text-expense',
-          view.direction === 'income' && 'text-income',
-          !view.direction && 'text-muted-foreground',
-        )}
-      />
-    </button>
-  );
-}
-
 function Log({ data }: { data: Bootstrap }) {
   const [params, setParams] = useSearchParams();
   const [text, setText] = useState(params.get('q') ?? '');
   const [filtering, setFiltering] = useState(false);
-  const [openId, setOpenId] = useState<number | null>(null);
 
   // Typing settles into the address, so that coming back from an edit finds the same results.
   useEffect(() => {
@@ -227,7 +180,6 @@ function Log({ data }: { data: Bootstrap }) {
   ];
   const days = [...new Set(rows.map((o) => o.date))];
   const totals = log.data?.pages.at(-1)?.totals;
-  const open = rows.find((o) => o.id === openId);
 
   return (
     <div className="space-y-4">
@@ -301,13 +253,7 @@ function Log({ data }: { data: Bootstrap }) {
         days.map((day) => (
           <section key={day}>
             <h2 className="mb-1.5 text-sm font-bold text-muted-foreground">{dayName(day)}</h2>
-            <div className="divide-y overflow-hidden rounded-xl border bg-card">
-              {rows
-                .filter((o) => o.date === day)
-                .map((o) => (
-                  <Row key={o.id} operation={o} data={data} onOpen={() => setOpenId(o.id)} />
-                ))}
-            </div>
+            <OperationList operations={rows.filter((o) => o.date === day)} data={data} />
           </section>
         ))
       )}
@@ -330,7 +276,6 @@ function Log({ data }: { data: Bootstrap }) {
           onClose={() => setFiltering(false)}
         />
       )}
-      {open && <OperationSheet operation={open} data={data} onClose={() => setOpenId(null)} />}
     </div>
   );
 }

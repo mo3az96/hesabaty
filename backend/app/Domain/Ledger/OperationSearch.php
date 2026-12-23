@@ -35,7 +35,9 @@ final class OperationSearch
             ->when($f['group'] ?? null, fn (Builder $query, string $group) => $group === 'transfer'
                 ? $query->whereIn('type', array_filter(OperationType::cases(), fn (OperationType $t): bool => $t->isTransfer()))
                 : $query->whereIn('type', self::GROUPS[$group]))
-            ->when($f['scope'] ?? null, fn (Builder $query, string $scope) => $query->whereHas('effects', fn (Builder $e) => $e->where('scope', $scope)))
+            ->when($f['scope'] ?? null, fn (Builder $query, string $scope) => $query->whereHas('effects', fn (Builder $e) => $e->where('scope', $scope)
+                // Within the scope: what counted there as income, or as spending.
+                ->when($f['direction'] ?? null, fn (Builder $e, string $direction) => $e->where('direction', $direction))))
             ->when($f['category_id'] ?? null, fn (Builder $query, string $id) => $id === 'none'
                 ? $query->whereNull('category_id')->whereIn('type', [OperationType::Expense, OperationType::Income, OperationType::HouseExpense])
                 : $query->where('category_id', $id))

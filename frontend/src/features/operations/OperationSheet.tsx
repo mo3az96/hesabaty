@@ -11,7 +11,7 @@ import { dayName } from '@/lib/dates';
 import { formatAmount } from '@/lib/money';
 import type { Bootstrap, Operation } from '@/lib/types';
 
-import { describe, editable } from './describe';
+import { describe } from './describe';
 
 export function OperationSheet({
   operation,
@@ -61,12 +61,10 @@ export function OperationSheet({
         })}
       </dl>
       <div className="flex gap-2">
-        {editable(operation) && (
-          <Button className="flex-1" onClick={() => navigate(`/edit/${operation.id}`)}>
-            <Pencil />
-            {ar.common.edit}
-          </Button>
-        )}
+        <Button className="flex-1" onClick={() => navigate(`/edit/${operation.id}`)}>
+          <Pencil />
+          {ar.common.edit}
+        </Button>
         <Button
           variant="destructive"
           className="flex-1"

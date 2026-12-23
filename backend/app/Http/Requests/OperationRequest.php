@@ -7,23 +7,20 @@ namespace App\Http\Requests;
 use App\Domain\Ledger\OperationData;
 use App\Enums\Direction;
 use App\Enums\OperationType;
+use App\Http\Requests\Concerns\CleansAmounts;
 use App\Rules\DecimalString;
-use App\Support\ArabicText;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class OperationRequest extends FormRequest
 {
+    use CleansAmounts;
+
     private const DECIMALS = ['amount', 'to_amount', 'rate', 'fee', 'actual'];
 
     protected function prepareForValidation(): void
     {
-        foreach (self::DECIMALS as $name) {
-            $value = $this->input($name);
-            if (is_string($value)) {
-                $this->merge([$name => str_replace([',', ' '], '', ArabicText::digits($value)) ?: null]);
-            }
-        }
+        $this->cleanAmounts(self::DECIMALS);
     }
 
     /** @return array<string, mixed> */
@@ -43,10 +40,13 @@ class OperationRequest extends FormRequest
             'rate' => ['nullable', new DecimalString(places: 6)],
             'fee' => ['nullable', new DecimalString],
             'actual' => ['nullable', new DecimalString(signed: true)],
-            'account_id' => ['required', 'integer', 'exists:accounts,id'],
+            'account_id' => [Rule::requiredIf($type !== OperationType::HouseContribution), 'nullable', 'integer', 'exists:accounts,id'],
             'to_account_id' => [Rule::requiredIf((bool) $type?->isTransfer()), 'nullable', 'integer', 'exists:accounts,id'],
             'category_id' => ['nullable', 'integer', Rule::exists('categories', 'id')->where('direction', ($type === OperationType::Income ? Direction::Income : Direction::Expense)->value)],
             'person_id' => ['nullable', 'integer', 'exists:people,id'],
+            'fixed_item_id' => ['nullable', 'integer', 'exists:fixed_items,id'],
+            // My own share is a transfer out of my wallet, so it is not entered this way.
+            'contributor_id' => [Rule::requiredIf($type === OperationType::HouseContribution), 'nullable', 'integer', Rule::exists('contributors', 'id')->where('is_me', false)],
             'description' => [Rule::requiredIf($spending && ! $this->routeIs('operations.preview')), 'nullable', 'string', 'max:200'],
             'note' => ['nullable', 'string', 'max:1000'],
             'as_loan' => ['nullable', 'boolean'],
@@ -66,6 +66,6 @@ class OperationRequest extends FormRequest
     private function allowedTypes(): array
     {
         return array_values(array_map(fn (OperationType $t): string => $t->value, array_filter(OperationType::cases(), fn (OperationType $t): bool => $t->isTransfer()
-            || in_array($t, [OperationType::Expense, OperationType::Income, OperationType::HouseExpense, OperationType::Adjustment], true))));
+            || in_array($t, [OperationType::Expense, OperationType::Income, OperationType::HouseExpense, OperationType::HouseContribution, OperationType::Adjustment], true))));
     }
 }

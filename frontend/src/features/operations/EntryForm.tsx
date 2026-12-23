@@ -33,7 +33,7 @@ export function EntryForm({
   onSaved,
 }: {
   data: Bootstrap;
-  kind: 'expense' | 'income';
+  kind: EntryType;
   editing?: Operation;
   onSaved?: () => void;
 }) {

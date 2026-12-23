@@ -14,8 +14,12 @@ import { sessionKey } from '@/lib/session';
 import { AddPage } from '@/pages/AddPage';
 import { EditPage } from '@/pages/EditPage';
 import { HomePage } from '@/pages/HomePage';
+import { HousePage } from '@/pages/HousePage';
 import { LogPage } from '@/pages/LogPage';
 import { CategoriesPage, PeoplePage, UncategorisedPage, WalletsPage } from '@/pages/ManagePages';
+import { MonthsPage } from '@/pages/MonthsPage';
+import { ContributorsPage, FixedItemsPage } from '@/pages/MonthlyLists';
+import { PaydayPage } from '@/pages/PaydayPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { TransferPage } from '@/pages/TransferPage';
 import { WealthPage } from '@/pages/WealthPage';
@@ -47,7 +51,12 @@ const router = createBrowserRouter([
       { path: '/settings/wallets', element: <WalletsPage /> },
       { path: '/settings/categories', element: <CategoriesPage /> },
       { path: '/settings/people', element: <PeoplePage /> },
-      ...['/house', '/reports'].map((path) => ({ path, element: soon })),
+      { path: '/house', element: <HousePage /> },
+      { path: '/payday', element: <PaydayPage /> },
+      { path: '/settings/contributors', element: <ContributorsPage /> },
+      { path: '/settings/fixed', element: <FixedItemsPage /> },
+      { path: '/settings/months', element: <MonthsPage /> },
+      ...['/reports'].map((path) => ({ path, element: soon })),
     ],
   },
   { path: '*', element: <Navigate to="/" replace /> },

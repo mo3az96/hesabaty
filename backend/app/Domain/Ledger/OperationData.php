@@ -13,7 +13,7 @@ final readonly class OperationData
 {
     private const DECIMALS = ['amount', 'to_amount', 'rate', 'fee', 'actual', 'reinvested'];
 
-    private const INTEGERS = ['account_id', 'to_account_id', 'category_id', 'person_id'];
+    private const INTEGERS = ['account_id', 'to_account_id', 'category_id', 'person_id', 'fixed_item_id', 'contributor_id'];
 
     /**
      * @param  list<array{karat: int, weight: string, description?: string|null}>  $pieces  gold bought
@@ -34,6 +34,8 @@ final readonly class OperationData
         public ?int $to_account_id,
         public ?int $category_id,
         public ?int $person_id,
+        public ?int $fixed_item_id,
+        public ?int $contributor_id,
         public ?string $description,
         public ?string $note,
         /** Money between me and the household fund: a loan, or my contribution. */

@@ -8,6 +8,7 @@ import { Segmented } from '@/components/Choice';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { ChangePasswordForm } from '@/features/auth/ChangePasswordForm';
+import { BudgetCard } from '@/features/house/BudgetCard';
 import { DollarCard } from '@/features/manage/DollarCard';
 import { ar } from '@/i18n/ar';
 import { errorMessage, http } from '@/lib/api';
@@ -40,6 +41,9 @@ export function SettingsPage() {
             ['/settings/categories', ar.manage.categories],
             ['/uncategorised', ar.manage.uncategorised],
             ['/settings/people', ar.manage.people],
+            ['/settings/fixed', ar.fixed.title],
+            ['/settings/contributors', ar.contributors.title],
+            ['/settings/months', ar.months.title],
           ] as const
         ).map(([path, label]) => (
           <Link
@@ -53,6 +57,7 @@ export function SettingsPage() {
         ))}
       </nav>
 
+      <BudgetCard />
       <DollarCard />
 
       <Card>

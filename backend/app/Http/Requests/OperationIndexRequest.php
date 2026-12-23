@@ -26,6 +26,7 @@ class OperationIndexRequest extends FormRequest
             'q' => ['nullable', 'string', 'max:100'],
             'group' => ['nullable', 'in:expense,income,transfer,other'],
             'scope' => ['nullable', 'in:personal,household'],
+            'direction' => ['nullable', 'in:income,expense'],
             'category_id' => ['nullable', 'regex:/^(none|\d+)$/'],
             'person_id' => ['nullable', 'integer'],
             'account_id' => ['nullable', 'integer'],

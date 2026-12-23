@@ -16,6 +16,33 @@ final class Months
         return Month::query()->where('start_date', '<=', $date)->orderByDesc('start_date')->first();
     }
 
+    /** Starts a month on this date, unless one already does. */
+    public function start(string $date): Month
+    {
+        return Month::query()->firstOrCreate(['start_date' => $date], ['label' => self::label($date)]);
+    }
+
+    /** A payday in the second half of a month is for the month after it. */
+    public static function calendarMonth(string $start): CarbonImmutable
+    {
+        $date = CarbonImmutable::parse($start);
+
+        return $date->day > 15 ? $date->startOfMonth()->addMonth() : $date->startOfMonth();
+    }
+
+    public static function label(string $start): string
+    {
+        return self::calendarMonth($start)->locale('ar')->translatedFormat('F Y');
+    }
+
+    /** The calendar month has turned and no payday has been confirmed for it. */
+    public function paydayIsDue(): bool
+    {
+        $month = $this->on(today()->format('Y-m-d'));
+
+        return $month === null || self::calendarMonth($month->start_date->format('Y-m-d'))->isBefore(today()->startOfMonth());
+    }
+
     /** The last day, or null while no later month exists: until payday, everything belongs to this one. */
     public function lastDay(Month $month): ?string
     {

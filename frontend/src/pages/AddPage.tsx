@@ -9,6 +9,7 @@ export function AddPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const kind = params.get('kind') === 'income' ? 'income' : 'expense';
+  const house = params.get('kind') === 'house';
 
   return (
     <div className="space-y-4">
@@ -26,7 +27,9 @@ export function AddPage() {
             : setParams({ kind: next }, { replace: true })
         }
       />
-      <WithData>{(data) => <EntryForm key={kind} data={data} kind={kind} />}</WithData>
+      <WithData>
+        {(data) => <EntryForm key={kind} data={data} kind={house ? 'house_expense' : kind} />}
+      </WithData>
     </div>
   );
 }

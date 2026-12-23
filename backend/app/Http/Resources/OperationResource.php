@@ -19,7 +19,7 @@ class OperationResource extends JsonResource
         return [
             'id' => $this->id, 'uuid' => $this->uuid, 'type' => $this->type->value, 'is_transfer' => $this->type->isTransfer(),
             'date' => $this->date->format('Y-m-d'), 'description' => $this->description, 'note' => $this->note,
-            'category_id' => $this->category_id, 'person_id' => $this->person_id, 'version' => $this->version,
+            'category_id' => $this->category_id, 'person_id' => $this->person_id, 'contributor_id' => $this->contributor_id, 'fixed_item_id' => $this->fixed_item_id, 'version' => $this->version,
             // What was entered, to fill the form again.
             'input' => (object) $this->payload,
             'movements' => $this->movements->map(fn (Movement $m): array => ['account_id' => $m->account_id, 'amount' => (string) $m->amount]),

@@ -28,6 +28,10 @@ export interface Summary {
     expense: string;
     left: string;
   } | null;
+  week: HouseWeek | null;
+  /** Ids of the fixed items not paid yet this month. */
+  unpaid: number[];
+  reminders: { kind: 'payday' | 'week' | 'shortfall'; amount?: string }[];
   net_worth: { total: string; lines: Record<string, string>; missing_prices: string[] };
 }
 
@@ -65,10 +69,67 @@ export interface TransferHabit {
   as_loan: boolean | null;
 }
 
+export interface Contributor {
+  id: number;
+  name: string;
+  amount: string;
+  is_me: boolean;
+  archived: boolean;
+}
+
+export interface FixedItem {
+  id: number;
+  name: string;
+  amount: string;
+  category_id: number | null;
+  person_id: number | null;
+  account_id: number | null;
+  archived: boolean;
+}
+
+export interface HouseWeek {
+  start: string;
+  end: string;
+  days: number;
+  mode: 'full' | 'prorated' | 'custom';
+  budget: string | null;
+  started: boolean;
+  spent: string;
+  left: string | null;
+  current: boolean;
+  days_left: number | null;
+}
+
+export interface Household {
+  weekly_budget: string | null;
+  drawer: string;
+  week: string;
+  loan: string;
+  month: {
+    id: number;
+    label: string;
+    start_date: string;
+    previous: number | null;
+    next: number | null;
+  } | null;
+  weeks: HouseWeek[];
+  plan: { cost: string; expected: string; difference: string; carried: string } | null;
+  contributions: {
+    id: number;
+    name: string;
+    is_me: boolean;
+    amount: string;
+    received: string;
+  }[];
+}
+
 export interface Bootstrap {
   accounts: Account[];
   categories: Category[];
   people: Person[];
+  contributors: Contributor[];
+  fixed_items: FixedItem[];
+  weekly_budget: string | null;
   usd: { value: string; at: string } | null;
   descriptions: KnownDescription[];
   transfers: TransferHabit[];
@@ -86,6 +147,8 @@ export interface Operation {
   note: string | null;
   category_id: number | null;
   person_id: number | null;
+  contributor_id: number | null;
+  fixed_item_id: number | null;
   version: number;
   input: {
     amount?: string;
@@ -111,4 +174,10 @@ export interface Preview {
   to_amount: string | null;
   rate: string | null;
   warnings: string[];
+}
+
+export interface Month {
+  id: number;
+  label: string;
+  start_date: string;
 }
