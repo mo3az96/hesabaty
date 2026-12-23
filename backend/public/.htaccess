@@ -34,7 +34,8 @@
     Header always set Strict-Transport-Security "max-age=31536000"
     Header always set X-Frame-Options "DENY"
     Header always set X-Content-Type-Options "nosniff"
-    Header always set Referrer-Policy "no-referrer"
+    # Not "no-referrer": Sanctum knows the app's own GET requests by their referrer, and without it nobody stays signed in.
+    Header always set Referrer-Policy "same-origin"
     Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
     # A private app: search engines are told to stay out.
     Header always set X-Robots-Tag "noindex, nofollow"

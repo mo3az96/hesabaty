@@ -120,6 +120,7 @@
   owner out.
 - A password needs 3 characters or more (the owner's choice), so the limit above is what slows guessing down.
 - "Remember me" is always on. Changing the password, or "sign out other devices", ends all other sessions and cookies.
+- `Referrer-Policy` is `same-origin`: other sites learn nothing, and Sanctum needs the referrer to accept the app's own GET requests.
 - Search engines are kept out by header, meta tag and `robots.txt`; a content security policy allows only this site's scripts.
 
 ## Deployment

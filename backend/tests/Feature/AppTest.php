@@ -42,3 +42,8 @@ it('runs the scheduled work inside one process', function (): void {
     $this->artisan('schedule:run')->assertSuccessful();
     expect(cache('scheduler.heartbeat'))->not->toBeNull();
 });
+
+it('lets the browser say which page a request came from, or nobody stays signed in', function (): void {
+    preg_match('/Referrer-Policy "([^"]+)"/', (string) file_get_contents(public_path('.htaccess')), $policy);
+    expect($policy[1])->toBe('same-origin');
+});
