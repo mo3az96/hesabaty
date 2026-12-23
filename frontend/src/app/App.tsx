@@ -42,7 +42,12 @@ export function App() {
     <DirectionProvider dir="rtl">
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
-        <Toaster position="top-center" dir="rtl" richColors />
+        <Toaster
+          position="top-center"
+          dir="rtl"
+          richColors
+          toastOptions={{ className: '!font-sans !text-base' }}
+        />
       </QueryClientProvider>
     </DirectionProvider>
   );
