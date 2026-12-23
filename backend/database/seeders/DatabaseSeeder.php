@@ -14,7 +14,7 @@ use Illuminate\Database\Seeder;
 class DatabaseSeeder extends Seeder
 {
     private const ACCOUNTS = [
-        ['pocket', AccountKind::Wallet, 'EGP', 'الجيب'],
+        ['pocket', AccountKind::Wallet, 'EGP', 'المحفظة'],
         ['drawer', AccountKind::Wallet, 'EGP', 'الدرج'],
         ['savings', AccountKind::Savings, 'EGP', 'مدخرات الحساب'],
         ['usd_bank', AccountKind::Wallet, 'USD', 'دولار الحساب'],

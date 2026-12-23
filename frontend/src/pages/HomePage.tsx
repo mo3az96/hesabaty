@@ -6,6 +6,7 @@ import { Failed, Loading } from '@/components/States';
 import { Card, CardTitle } from '@/components/ui/card';
 import { UnpaidItems } from '@/features/month/FixedItems';
 import { Reminders } from '@/features/month/Reminders';
+import { WalletCard } from '@/features/month/WalletCard';
 import { LastUpdate } from '@/features/outbox/LastUpdate';
 import { AccountPicker } from '@/features/operations/AccountPicker';
 import { ar } from '@/i18n/ar';
@@ -29,6 +30,7 @@ export function HomePage() {
   const { accounts, month, net_worth, week, unpaid, reminders } = summary.data;
   const byKey = (key: string) => accounts.find((a) => a.key === key);
   const [pocket, drawer] = [byKey('pocket'), byKey('drawer')];
+  const houseWeek = byKey('house_week');
   const cash = accounts.filter((a) => ['wallet', 'savings', 'house'].includes(a.kind));
   const rest = cash.filter(
     (a) => a !== pocket && a !== drawer && (a.kind === 'house' || !/^-?0*(\.0+)?$/.test(a.balance)),
@@ -43,6 +45,7 @@ export function HomePage() {
   return (
     <div className="space-y-4">
       <Reminders reminders={reminders} />
+      {pocket && houseWeek && <WalletCard mine={pocket} house={houseWeek} />}
       <AccountPicker
         groups={[{ accounts: [pocket, drawer, ...rest].filter((a): a is Account => !!a) }]}
       />

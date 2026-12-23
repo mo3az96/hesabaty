@@ -30,6 +30,10 @@ export function subtract(a: string, b: string): string {
   return `${left < 0n ? '-' : ''}${digits.slice(0, -2)}.${digits.slice(-2)}`;
 }
 
+export function add(a: string, b: string): string {
+  return subtract(a, b.startsWith('-') ? b.slice(1) : `-${b}`);
+}
+
 /** A round amount beside a chart. */
 export function compact(value: number): string {
   const size = Math.abs(value);

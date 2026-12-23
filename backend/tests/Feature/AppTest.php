@@ -28,7 +28,7 @@ it('opens the home screen with balances, the month and net worth', function (): 
     record('expense', ['on' => 'pocket', 'amount' => '12.5']);
 
     $this->actingAs(User::factory()->create())->getJson('/api/v1/summary')->assertOk()
-        ->assertJsonPath('data.accounts.0', ['id' => account('pocket')->id, 'kind' => 'wallet', 'key' => 'pocket', 'name' => 'الجيب', 'currency' => 'EGP', 'person_id' => null, 'archived' => false, 'balance' => '987.50'])
+        ->assertJsonPath('data.accounts.0', ['id' => account('pocket')->id, 'kind' => 'wallet', 'key' => 'pocket', 'name' => 'المحفظة', 'currency' => 'EGP', 'person_id' => null, 'archived' => false, 'balance' => '987.50'])
         ->assertJsonPath('data.month.expense', '12.50')->assertJsonPath('data.month.left', '-12.50')
         ->assertJsonPath('data.net_worth.total', worth())->assertJsonPath('data.net_worth.missing_prices', []);
 });

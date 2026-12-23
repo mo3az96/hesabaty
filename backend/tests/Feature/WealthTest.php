@@ -165,7 +165,7 @@ it('exports every operation for a spreadsheet', function (): void {
     $csv = $this->get('/api/v1/export/operations.csv')->assertOk()->streamedContent();
     $rows = array_map(fn (string $line): array => str_getcsv($line, escape: ''), explode("\n", trim(substr($csv, 3))));
     expect(substr($csv, 0, 3))->toBe("\u{FEFF}")->and($rows)->toHaveCount(3)
-        ->and($rows[1])->toBe(['2027-01-10', 'مصروف', "'=1+1", '', '', 'الجيب', '', '12.5', 'EGP', '', '', '', 'سطر, تاني'])
+        ->and($rows[1])->toBe(['2027-01-10', 'مصروف', "'=1+1", '', '', 'المحفظة', '', '12.5', 'EGP', '', '', '', 'سطر, تاني'])
         ->and($rows[2][1])->toBe('تحويل')->and($rows[2][6])->toBe('مدخرات الحساب');
 });
 

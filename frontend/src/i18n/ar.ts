@@ -52,6 +52,9 @@ export const ar = {
   },
   home: {
     wallets: 'معاك دلوقتي',
+    inWallet: 'اللي معاك في المحفظة',
+    walletMine: 'فلوسك',
+    walletHouse: 'فلوس البيت',
     month: 'الشهر ده',
     noMonth: 'لسه مفيش شهر بدأ',
     income: 'دخل',

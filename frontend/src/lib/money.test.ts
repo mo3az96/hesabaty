@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { cleanAmount, compact, finished, formatAmount, isNegative, subtract } from './money';
+import { add, cleanAmount, compact, finished, formatAmount, isNegative, subtract } from './money';
 
 it.each([
   ['0.00', '0'],
@@ -48,3 +48,11 @@ it.each([
   [20000, '20 ألف'],
   [-1500000, '-1.5 مليون'],
 ])('writes %d beside a chart as %s', (value, text) => expect(compact(value)).toBe(text));
+
+it('adds exactly, whatever the signs', () => {
+  expect(add('0.10', '0.20')).toBe('0.30');
+  expect(add('5970.75', '1190.00')).toBe('7160.75');
+  expect(add('100.00', '-250.50')).toBe('-150.50');
+  expect(add('-1.00', '-0.05')).toBe('-1.05');
+  expect(add('5.00', '0.00')).toBe('5.00');
+});
