@@ -111,7 +111,9 @@ export function EntryForm({
     setPicked(true);
     setCategoryId(choice.category_id);
     setPersonId(choice.person_id);
-    if ([...wallets, ...payers].some((a) => a.id === choice.account_id && !a.archived))
+    // Never who pays: a person would become a debt, and my own wallet a loan to the household.
+    const kinds = type === 'house_expense' ? ['house'] : ['wallet', 'savings'];
+    if (wallets.some((a) => a.id === choice.account_id && !a.archived && kinds.includes(a.kind)))
       setAccountId(choice.account_id);
   };
 
