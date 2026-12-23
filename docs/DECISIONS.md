@@ -41,6 +41,8 @@
 - A category given to a description once is suggested from then on, even if a later entry was saved without one.
 - A suggested description brings back its category, its person and one of my own wallets (for the household, one of its wallets). It
   never brings back a person as the payer, nor my wallet for a household item: both would record a debt nobody chose.
+- After a new entry is saved the form starts over: today, the usual wallet, details closed. A date other than today is written above the
+  save button.
 - Description, category and person are matched after folding Arabic letters (hamza, taa marbuta, yaa) in search and suggestions.
 - An account can be archived only at zero balance. Built-in household accounts and automatic categories can only be renamed.
 

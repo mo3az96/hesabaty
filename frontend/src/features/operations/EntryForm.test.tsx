@@ -2,6 +2,7 @@ import { fireEvent, screen } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 
 import { ar } from '@/i18n/ar';
+import { addDays, fullDate, today } from '@/lib/dates';
 import { saveOrQueue } from '@/lib/offline/save';
 import type { Account, Bootstrap, EntryType, KnownDescription } from '@/lib/types';
 import { show } from '@/test/render';
@@ -85,4 +86,28 @@ it.each<[string, EntryType, number, number | undefined, number]>([
   fireEvent.click(screen.getByRole('button', { name: 'Lunch' }));
   // The category and the person it was for still come back.
   expect(await save()).toMatchObject({ account_id: expected, category_id: 7, person_id: 9 });
+});
+
+it.each([
+  ['the usual wallet', undefined, pocket],
+  ['who it was opened for', person, person],
+])('starts over after saving: today, %s, details closed', async (_, startWith, account) => {
+  const yesterday = addDays(today(), -1);
+  const notice = `${ar.entry.onDate} ${fullDate(yesterday)}`;
+  form('expense', pocket, startWith);
+  expect(screen.queryByText(new RegExp(ar.entry.onDate))).toBeNull();
+
+  const describe = () =>
+    fireEvent.change(screen.getByLabelText(ar.entry.description), { target: { value: 'x' } });
+  describe();
+  fireEvent.click(screen.getByRole('button', { name: 'Drawer' }));
+  fireEvent.click(screen.getByRole('button', { name: ar.common.details }));
+  fireEvent.change(screen.getByLabelText(ar.entry.date), { target: { value: yesterday } });
+  expect(screen.getByText(notice)).toBeInTheDocument();
+  expect(await save()).toMatchObject({ account_id: drawer, date: yesterday });
+
+  expect(screen.queryByText(notice)).toBeNull();
+  expect(screen.queryByLabelText(ar.entry.date)).toBeNull();
+  describe();
+  expect(await save()).toMatchObject({ account_id: account, date: today() });
 });

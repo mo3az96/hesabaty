@@ -81,6 +81,7 @@ export const ar = {
     paidForMe: 'حد دفعها عني',
     person: 'لصالح مين',
     date: 'التاريخ',
+    onDate: 'هيتسجل بتاريخ',
     note: 'ملاحظة',
     rate: 'سعر الدولار',
     lastAmount: 'آخر مرة',

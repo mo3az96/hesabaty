@@ -24,12 +24,18 @@ const longWithYear = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
   timeZone: 'UTC',
 });
 
+/** The date itself, for plans and ranges. */
+export function fullDate(date: string): string {
+  const day = new Date(`${date}T12:00:00Z`);
+  return date.slice(0, 4) === today().slice(0, 4) ? long.format(day) : longWithYear.format(day);
+}
+
+/** As one speaks of what has happened: today, yesterday, or the date. */
 export function dayName(date: string): string {
   const now = today();
   if (date === now) return ar.common.today;
   if (date === addDays(now, -1)) return ar.common.yesterday;
-  const day = new Date(`${date}T12:00:00Z`);
-  return date.slice(0, 4) === now.slice(0, 4) ? long.format(day) : longWithYear.format(day);
+  return fullDate(date);
 }
 
 const time = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {

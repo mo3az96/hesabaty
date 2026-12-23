@@ -13,7 +13,7 @@ import { ar } from '@/i18n/ar';
 import { errorBody, errorMessage } from '@/lib/api';
 import { searchKey } from '@/lib/arabic';
 import { type OperationInput, refresh, saveOperation } from '@/lib/data';
-import { today } from '@/lib/dates';
+import { fullDate, today } from '@/lib/dates';
 import { finished, formatAmount, formatPlain, isPositive } from '@/lib/money';
 import type { Account, Bootstrap, EntryType, KnownDescription, Operation } from '@/lib/types';
 import { saveOrQueue, useUndo } from '@/lib/offline/save';
@@ -47,15 +47,15 @@ export function EntryForm({
   const client = useQueryClient();
   const undo = useUndo();
   const amountRef = useRef<HTMLInputElement>(null);
+  const startAccount = (of: EntryType) =>
+    (of === kind ? startWith : undefined) ?? defaultAccount(data.accounts, of);
   const [type, setType] = useState<EntryType>((editing?.type as EntryType | undefined) ?? kind);
   const [uuid, setUuid] = useState(newUuid);
   const [amount, setAmount] = useState(formatPlain(editing?.input.amount));
   const [description, setDescription] = useState(editing?.description ?? '');
   const [picked, setPicked] = useState(!!editing);
   const [categoryId, setCategoryId] = useState(editing?.category_id ?? null);
-  const [accountId, setAccountId] = useState(
-    editing?.input.account_id ?? startWith ?? defaultAccount(data.accounts, type),
-  );
+  const [accountId, setAccountId] = useState(editing?.input.account_id ?? startAccount(type));
   const [personId, setPersonId] = useState(editing?.person_id ?? null);
   const [date, setDate] = useState(editing?.date ?? today());
   const [note, setNote] = useState(editing?.note ?? '');
@@ -152,6 +152,11 @@ export function EntryForm({
         setCategoryId(null);
         setPersonId(null);
         setNote('');
+        // The next one is about today again, from the usual wallet.
+        setDate(today());
+        setAccountId(startAccount(type));
+        setRate('');
+        setMore(false);
         amountRef.current?.focus();
         const what = `${input.description} ${formatAmount(input.amount)}`;
         toast.success('queued' in saved ? ar.outbox.kept : `${ar.common.saved}: ${what}`, {
@@ -348,6 +353,11 @@ export function EntryForm({
       )}
 
       <div className="sticky bottom-[var(--bottom-nav)] z-10 -mx-4 bg-background px-4 pb-6 pt-2 md:bottom-0 md:mx-0 md:px-0">
+        {!editing && date !== today() && (
+          <p className="mb-2 rounded-lg border border-warning/40 bg-background px-3 py-2 text-center text-sm font-bold text-warning">
+            {ar.entry.onDate} {fullDate(date)}
+          </p>
+        )}
         <Button type="submit" size="lg" className="w-full" disabled={!ready || busy}>
           {ar.common.save}
         </Button>
