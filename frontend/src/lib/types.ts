@@ -124,7 +124,14 @@ export interface Household {
   loan: string;
   month: MonthRef | null;
   weeks: HouseWeek[];
-  plan: { cost: string; expected: string; difference: string; carried: string } | null;
+  plan: {
+    cost: string;
+    expected: string;
+    difference: string;
+    carried: string;
+    /** What is left of a shortfall after what the fund already had. */
+    missing: string;
+  } | null;
   contributions: {
     id: number;
     name: string;

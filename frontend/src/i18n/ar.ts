@@ -210,6 +210,8 @@ export const ar = {
     expected: 'المتوقع من المساهمات',
     surplus: 'هيفيض',
     shortfall: 'فيه عجز',
+    stillShort: 'لسه ناقص بعد اللي في الصندوق',
+    covered: (amount: string) => `فيه عجز ${amount}، والموجود في الصندوق يغطيه`,
     enough: 'على القد',
     carried: 'كان في الصندوق أول الشهر',
     days: 'أيام',
@@ -453,7 +455,7 @@ export const ar = {
     backup: 'آخر نسخة احتياطية قديمة',
     payday: 'الشهر بدأ. قبضت؟',
     week: 'ابدأ أسبوع البيت الجديد',
-    shortfall: 'مساهمات البيت أقل من المطلوب بـ',
+    shortfall: 'صندوق البيت ناقصه الشهر ده',
   },
   fixed: {
     unpaid: 'لسه مدفوعتش الشهر ده',

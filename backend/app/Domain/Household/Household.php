@@ -67,7 +67,7 @@ final class Household
      * What the month's weeks cost against what is expected to come in. It only tells; covering a gap is the owner's decision.
      *
      * @param  list<Week>  $weeks
-     * @return array{cost: BigDecimal, expected: BigDecimal, difference: BigDecimal, carried: BigDecimal}|null null until there is a budget
+     * @return array{cost: BigDecimal, expected: BigDecimal, difference: BigDecimal, carried: BigDecimal, missing: BigDecimal}|null null until there is a budget
      */
     public function plan(Month $month, array $weeks): ?array
     {
@@ -92,7 +92,13 @@ final class Household
             }
         }
 
-        return ['cost' => $cost, 'expected' => $expected, 'difference' => $expected->minus($cost), 'carried' => $carried];
+        // What the fund already had covers a shortfall first. A fund that was itself below zero covers nothing, and adds nothing.
+        $missing = $cost->minus($expected)->minus($carried->isPositive() ? $carried : 0);
+
+        return [
+            'cost' => $cost, 'expected' => $expected, 'difference' => $expected->minus($cost), 'carried' => $carried,
+            'missing' => Decimal::money($missing->isPositive() ? $missing : 0),
+        ];
     }
 
     public function week(string $start): Week

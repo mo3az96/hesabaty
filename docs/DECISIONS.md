@@ -52,6 +52,8 @@
 - A short week's default share is rounded to whole pounds: it is cash.
 - A week counts as started once money moves from the household drawer to the week's wallet during it, from any screen.
 - "Left this week" is what the week's wallet holds, so a leftover carried over is on top of the new budget.
+- A shortfall counts what the fund held when the month began. Covered in full, only the household screen mentions it; covered in part,
+  both screens show what is still missing. A fund that was below zero counts as empty. No money moves by itself.
 - My contribution is recognised from my transfers to the household, wherever they were entered. Expected contributions use today's
   list and amounts, also when looking at an old month.
 - The weekly budget has no built-in default (this repository is public); the household screen asks for it.

@@ -153,22 +153,30 @@ function Plan({ house }: { house: Household }) {
         <Row label={ar.house.expected}>
           <Money value={plan.expected} />
         </Row>
-        <Row
-          label={
-            <span className={cn('font-bold', short && 'text-warning')}>
-              {short
-                ? ar.house.shortfall
-                : isPositive(plan.difference)
-                  ? ar.house.surplus
-                  : ar.house.enough}
-            </span>
-          }
-        >
-          <Money
-            value={plan.difference.replace('-', '')}
-            className={short ? 'text-warning' : 'text-income'}
-          />
-        </Row>
+        {short && !isPositive(plan.missing) ? (
+          <p className="font-bold">
+            {ar.house.covered(formatAmount(plan.difference.replace('-', '')))}
+          </p>
+        ) : (
+          <Row
+            label={
+              <span className={cn('font-bold', short && 'text-warning')}>
+                {short
+                  ? isPositive(plan.carried)
+                    ? ar.house.stillShort
+                    : ar.house.shortfall
+                  : isPositive(plan.difference)
+                    ? ar.house.surplus
+                    : ar.house.enough}
+              </span>
+            }
+          >
+            <Money
+              value={short ? plan.missing : plan.difference}
+              className={short ? 'text-warning' : 'text-income'}
+            />
+          </Row>
+        )}
         {isPositive(plan.carried) && (
           <Row label={ar.house.carried}>
             <Money value={plan.carried} />

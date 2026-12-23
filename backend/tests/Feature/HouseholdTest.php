@@ -58,8 +58,8 @@ it('runs a household month of five weeks with a leftover and a shortfall', funct
     $house = ($this->household)();
     expect(array_column($house['weeks'], 'start'))->toBe(['2027-01-01', '2027-01-08', '2027-01-15', '2027-01-22', '2027-01-29'])
         ->and($house['weeks'][4])->toMatchArray(['end' => '2027-01-31', 'days' => 3, 'mode' => 'prorated', 'budget' => '900.00'])
-        ->and($house['plan'])->toBe(['cost' => '9300.00', 'expected' => '9000.00', 'difference' => '-300.00', 'carried' => '9700.00']);
-    expect($this->getJson('/api/v1/summary')->json('data.reminders'))->toBe([['kind' => 'week'], ['kind' => 'shortfall', 'amount' => '300.00']]);
+        ->and($house['plan'])->toBe(['cost' => '9300.00', 'expected' => '9000.00', 'difference' => '-300.00', 'carried' => '9700.00', 'missing' => '0.00']);
+    expect($this->getJson('/api/v1/summary')->json('data.reminders'))->toBe([['kind' => 'week']]);
 
     $this->putJson('/api/v1/household/weeks/2027-01-29', ['mode' => 'full'])->assertNoContent();
     expect(($this->household)()['plan']['difference'])->toBe('-1500.00');
@@ -90,6 +90,24 @@ it('runs a household month of five weeks with a leftover and a shortfall', funct
     ($this->startWeek)('2027-01-15', '99999')->assertStatus(409);
     ($this->startWeek)('2027-01-16', '10')->assertJsonValidationErrors('week');
 });
+
+it('asks only for the part of a shortfall that the fund does not already cover', function (string $drawer, string $missing): void {
+    // The book opens with 9,000 in the drawer and 700 for the week. This leaves the drawer with what the case says.
+    transfer('house_drawer', 'pocket', bcsub('9000', $drawer, 2), ['as_loan' => false, 'date' => '2026-12-31']);
+    Month::create(['start_date' => '2027-01-01', 'label' => 'x']);
+    Setting::write('weekly_budget', '2100');
+    Contributor::create(['name' => 'A', 'amount' => '8300']);
+
+    expect(($this->household)()['plan'])->toMatchArray(['difference' => '-1000.00', 'carried' => bcadd($drawer, '700', 2), 'missing' => $missing]);
+    $reminders = collect($this->getJson('/api/v1/summary')->json('data.reminders'))->where('kind', 'shortfall')->values()->all();
+    expect($reminders)->toBe($missing === '0.00' ? [] : [['kind' => 'shortfall', 'amount' => $missing]])
+        // It only tells: nothing was moved.
+        ->and(balance('house_drawer'))->toBe($drawer)->and(balance('house_week'))->toBe('700.00');
+})->with([
+    'covered exactly' => ['300.00', '0.00'],
+    'covered in part' => ['-300.00', '600.00'],
+    'a fund below zero' => ['-5000.00', '1000.00'],
+]);
 
 it('takes contributions in parts and keeps them out of my own totals', function (): void {
     Month::create(['start_date' => '2027-01-01', 'label' => 'x']);

@@ -47,8 +47,8 @@ final class Reminders
             }
         }
         $plan = $month && $weeks[0]->current ? $this->household->plan($month, $weeks) : null;
-        if ($plan !== null && $plan['difference']->isNegative()) {
-            $list[] = ['kind' => 'shortfall', 'amount' => (string) $plan['difference']->abs()];
+        if ($plan !== null && $plan['missing']->isPositive()) {
+            $list[] = ['kind' => 'shortfall', 'amount' => (string) $plan['missing']];
         }
         $today = today()->format('Y-m-d');
         foreach (Jamiya::query()->with('account')->whereRelation('account', 'archived_at', null)->get() as $jamiya) {
