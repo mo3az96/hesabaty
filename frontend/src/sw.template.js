@@ -1,0 +1,37 @@
+// Keeps the app's own files on the phone, so it opens at once and without a connection. API answers are never
+// stored here. VERSION and FILES are filled in by the build.
+const VERSION = '__VERSION__';
+const FILES = __FILES__;
+const MATCH = { ignoreVary: true };
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches
+      .open(VERSION)
+      .then((cache) => cache.addAll(FILES))
+      .then(() => self.skipWaiting()),
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((names) => Promise.all(names.filter((n) => n !== VERSION).map((n) => caches.delete(n))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/sanctum/')) return;
+
+  if (request.mode === 'navigate') {
+    // The newest page when there is a connection, the stored one when there is not.
+    event.respondWith(fetch(request).catch(() => caches.match('/app/index.html', MATCH)));
+    return;
+  }
+  event.respondWith(caches.match(request, MATCH).then((hit) => hit ?? fetch(request)));
+});

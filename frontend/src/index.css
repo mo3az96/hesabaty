@@ -1,0 +1,70 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --background: 160 14% 96%;
+    --foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --primary: 175 77% 26%;
+    --primary-foreground: 0 0% 100%;
+    --muted: 160 12% 92%;
+    --muted-foreground: 215 19% 37%;
+    --accent: 167 42% 92%;
+    --accent-foreground: 176 69% 19%;
+    --destructive: 347 77% 44%;
+    --destructive-foreground: 0 0% 100%;
+    --income: 161 94% 25%;
+    --expense: 347 77% 44%;
+    --warning: 28 85% 34%;
+    --border: 200 16% 88%;
+    --input: 205 14% 74%;
+    --ring: 175 77% 26%;
+    /* Room taken by the phone's bottom bar. */
+    --bottom-nav: calc(4rem + env(safe-area-inset-bottom));
+  }
+
+  .dark {
+    color-scheme: dark;
+    --background: 190 24% 8%;
+    --foreground: 170 18% 93%;
+    --card: 188 20% 12%;
+    --card-foreground: 170 18% 93%;
+    --primary: 171 60% 42%;
+    --primary-foreground: 180 60% 6%;
+    --muted: 187 16% 18%;
+    --muted-foreground: 180 10% 68%;
+    --accent: 176 38% 19%;
+    --accent-foreground: 168 60% 80%;
+    --destructive: 350 80% 68%;
+    --destructive-foreground: 350 60% 10%;
+    --income: 158 60% 56%;
+    --expense: 350 85% 74%;
+    --warning: 38 85% 64%;
+    --border: 187 15% 22%;
+    --input: 187 13% 38%;
+    --ring: 171 60% 48%;
+  }
+
+  @media (min-width: 768px) {
+    :root {
+      --bottom-nav: 0px;
+    }
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+}

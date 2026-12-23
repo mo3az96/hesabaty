@@ -15,6 +15,6 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
 
         // Requests from the SPA origin get the session, like in the browser.
-        $this->withHeader('Referer', 'http://localhost:5173');
+        $this->withHeader('Referer', 'http://localhost:5183');
     }
 }

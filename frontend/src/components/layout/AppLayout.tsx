@@ -1,0 +1,142 @@
+import { Plus, Settings } from 'lucide-react';
+import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
+
+import { type Tab, tabs, TABS_BEFORE_ADD } from '@/app/navigation';
+import { Failed, Loading } from '@/components/States';
+import { ar } from '@/i18n/ar';
+import { useSessionQuery } from '@/lib/session';
+import { cn } from '@/lib/utils';
+
+const focus =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
+
+function BarTab({ path, label, icon: Icon }: Tab) {
+  return (
+    <NavLink
+      to={path}
+      end={path === '/'}
+      className={({ isActive }) =>
+        cn(
+          'flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg text-xs font-bold',
+          focus,
+          isActive ? 'text-primary' : 'text-muted-foreground',
+        )
+      }
+    >
+      <Icon className="size-6" />
+      <span className="max-w-full truncate">{label}</span>
+    </NavLink>
+  );
+}
+
+function BottomBar() {
+  return (
+    <nav
+      aria-label={ar.nav.label}
+      className="fixed inset-x-0 bottom-0 z-30 flex h-[var(--bottom-nav)] border-t bg-card px-1 pb-[env(safe-area-inset-bottom)] md:hidden"
+    >
+      {tabs.slice(0, TABS_BEFORE_ADD).map((tab) => (
+        <BarTab key={tab.path} {...tab} />
+      ))}
+      <Link
+        to="/add"
+        aria-label={ar.nav.add}
+        className="mx-1 flex size-14 shrink-0 -translate-y-3 items-center justify-center self-start rounded-full bg-primary text-primary-foreground ring-4 ring-background focus-visible:outline-none focus-visible:ring-ring"
+      >
+        <Plus className="size-7" strokeWidth={2.5} />
+      </Link>
+      {tabs.slice(TABS_BEFORE_ADD).map((tab) => (
+        <BarTab key={tab.path} {...tab} />
+      ))}
+    </nav>
+  );
+}
+
+function SideBar() {
+  return (
+    <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col gap-1 border-e bg-card p-3 md:flex">
+      <p className="px-3 py-4 text-2xl font-extrabold text-primary">{ar.appName}</p>
+      <Link
+        to="/add"
+        className="mb-3 flex h-11 items-center justify-center gap-2 rounded-lg bg-primary font-bold text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+      >
+        <Plus className="size-5" />
+        {ar.nav.add}
+      </Link>
+      {[...tabs, { path: '/settings', label: ar.nav.settings, icon: Settings }].map(
+        ({ path, label, icon: Icon }) => (
+          <NavLink
+            key={path}
+            to={path}
+            end={path === '/'}
+            className={({ isActive }) =>
+              cn(
+                'flex h-11 items-center gap-3 rounded-lg px-3 font-bold',
+                focus,
+                isActive
+                  ? 'bg-accent text-accent-foreground'
+                  : 'text-muted-foreground hover:bg-muted',
+              )
+            }
+          >
+            <Icon className="size-5" />
+            {label}
+          </NavLink>
+        ),
+      )}
+    </aside>
+  );
+}
+
+const titles: Record<string, string> = {
+  ...Object.fromEntries(tabs.map((tab) => [tab.path, tab.label])),
+  '/': ar.appName,
+  '/add': ar.nav.add,
+  '/settings': ar.nav.settings,
+};
+
+export function AppLayout() {
+  const { pathname } = useLocation();
+  const session = useSessionQuery();
+
+  if (session.isPending)
+    return (
+      <div className="mx-auto max-w-2xl p-4 pt-20">
+        <Loading />
+      </div>
+    );
+  if (session.isError)
+    return (
+      <div className="mx-auto max-w-2xl p-4 pt-20">
+        <Failed error={session.error} onRetry={() => void session.refetch()} />
+      </div>
+    );
+  if (!session.data) return <Navigate to="/login" replace />;
+
+  return (
+    <div className="flex min-h-screen">
+      <SideBar />
+      <div className="min-w-0 flex-1 pb-[calc(var(--bottom-nav)+1.5rem)]">
+        <header className="sticky top-0 z-20 bg-background pt-[env(safe-area-inset-top)]">
+          <div className="mx-auto flex h-14 max-w-2xl items-center justify-between px-4 md:h-20">
+            <h1 className="text-xl font-extrabold md:text-2xl">{titles[pathname] ?? ar.appName}</h1>
+            <Link
+              to="/settings"
+              aria-label={ar.nav.settings}
+              className={cn(
+                'flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted md:hidden',
+                focus,
+              )}
+            >
+              <Settings className="size-6" />
+            </Link>
+          </div>
+        </header>
+        <main className="mx-auto max-w-2xl px-4 pt-1">
+          <Outlet />
+        </main>
+      </div>
+      <BottomBar />
+    </div>
+  );
+}
