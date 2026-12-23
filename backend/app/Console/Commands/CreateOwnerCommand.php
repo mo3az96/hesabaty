@@ -42,9 +42,9 @@ class CreateOwnerCommand extends Command
             }
         }
 
-        $password = (string) $this->secret('Password (10 characters or more)');
-        if (mb_strlen($password) < 10 || strlen($password) > 72) {
-            $this->error('The password must have 10 to 72 characters.');
+        $password = (string) $this->secret('Password (3 characters or more)');
+        if (mb_strlen($password) < 3 || strlen($password) > 72) {
+            $this->error('The password must have 3 to 72 characters.');
 
             return self::FAILURE;
         }

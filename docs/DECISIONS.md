@@ -39,6 +39,7 @@
 ## Security
 - Sign-in is limited to 5 failures per address in 15 minutes. There is no limit across addresses: it would let a stranger lock the
   owner out.
+- A password needs 3 characters or more (the owner's choice), so the limit above is what slows guessing down.
 - "Remember me" is always on. Changing the password, or "sign out other devices", ends all other sessions and cookies.
 - Search engines are kept out by header, meta tag and `robots.txt`; a content security policy allows only this site's scripts.
 

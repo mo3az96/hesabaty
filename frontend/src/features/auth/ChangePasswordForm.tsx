@@ -12,7 +12,7 @@ import { errorBody, errorMessage, http } from '@/lib/api';
 const schema = z
   .object({
     current_password: z.string().min(1, ar.errors.required),
-    password: z.string().min(10, ar.errors.minPassword),
+    password: z.string().min(3, ar.errors.minPassword),
     password_confirmation: z.string(),
   })
   .refine((v) => v.password === v.password_confirmation, {

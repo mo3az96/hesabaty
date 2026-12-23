@@ -53,7 +53,7 @@ export const ar = {
     network: 'مفيش اتصال بالسيرفر',
     generic: 'حصلت مشكلة، جرّب تاني',
     required: 'الخانة دي مطلوبة',
-    minPassword: 'أقل حاجة 10 حروف',
+    minPassword: 'أقل حاجة 3 حروف',
     passwordMismatch: 'الكلمتين مش زي بعض',
     title: 'معرفناش نفتح الصفحة',
   },

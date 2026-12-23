@@ -54,7 +54,7 @@ it('creates one owner only, from the command line', function (): void {
     $this->owner->delete();
     $this->artisan('app:owner')
         ->expectsQuestion('Username', 'Me')->expectsQuestion('Name shown in the app', 'Me')
-        ->expectsQuestion('Password (10 characters or more)', 'long-enough-1')->expectsQuestion('The same password again', 'long-enough-1')
+        ->expectsQuestion('Password (3 characters or more)', 'abc')->expectsQuestion('The same password again', 'abc')
         ->assertSuccessful();
-    expect(Hash::check('long-enough-1', User::sole()->password))->toBeTrue();
+    expect(Hash::check('abc', User::sole()->password))->toBeTrue();
 });
