@@ -85,6 +85,30 @@ function AssetSheet({ asset, onClose }: { asset?: Asset; onClose: () => void }) 
             onChange={(event) => setNote(event.target.value)}
           />
         </Field>
+        {asset && asset.history.length > 1 && (
+          <div>
+            <h3 className="text-sm font-bold">{ar.assets.history}</h3>
+            <ul className="divide-y">
+              {asset.history.map((v) => (
+                <li key={v.date} className="flex items-center gap-3 py-1">
+                  <span className="flex-1">{dayName(v.date)}</span>
+                  <Money value={v.share_value} />
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`${ar.common.delete} ${dayName(v.date)}`}
+                    disabled={busy}
+                    onClick={() =>
+                      void act(() => http.delete(`/assets/${asset.id}/valuations/${v.date}`))
+                    }
+                  >
+                    <Trash2 />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <div className="flex gap-2">
           <Button type="submit" className="flex-1" disabled={!ready || busy}>
             {ar.common.save}
@@ -107,13 +131,13 @@ function AssetSheet({ asset, onClose }: { asset?: Asset; onClose: () => void }) 
 }
 
 export function Assets({ assets }: { assets: Asset[] }) {
-  const [editing, setEditing] = useState<Asset | 'new' | null>(null);
+  const [editing, setEditing] = useState<number | 'new' | null>(null);
 
   return (
     <div className="space-y-2">
       {assets.length === 0 && <Nothing>{ar.assets.empty}</Nothing>}
       {assets.map((asset) => (
-        <ItemButton key={asset.id} onClick={() => setEditing(asset)}>
+        <ItemButton key={asset.id} onClick={() => setEditing(asset.id)}>
           <p className="mb-2 font-bold">{asset.name}</p>
           <dl className="space-y-1">
             <Row label={ar.assets.mine}>
@@ -131,10 +155,7 @@ export function Assets({ assets }: { assets: Asset[] }) {
         {ar.assets.add}
       </Button>
       {editing && (
-        <AssetSheet
-          asset={editing === 'new' ? undefined : editing}
-          onClose={() => setEditing(null)}
-        />
+        <AssetSheet asset={assets.find((a) => a.id === editing)} onClose={() => setEditing(null)} />
       )}
     </div>
   );

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domain\Ledger\Chart;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AssetRequest;
 use App\Models\Asset;
@@ -30,6 +31,17 @@ final class AssetController extends Controller
     public function destroy(Asset $asset): Response
     {
         $asset->update(['archived_at' => now()]);
+
+        return response()->noContent();
+    }
+
+    /** Takes back a valuation entered by mistake. The last one has to stay: an asset is nothing without a value. */
+    public function forget(Asset $asset, string $date): Response
+    {
+        if ($asset->valuations()->count() < 2) {
+            throw Chart::error('date', 'last_valuation');
+        }
+        $asset->valuations()->where('date', $date)->delete();
 
         return response()->noContent();
     }

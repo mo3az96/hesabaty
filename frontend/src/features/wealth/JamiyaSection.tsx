@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
+import { ActionLink } from '@/components/ActionLink';
 import { AmountInput } from '@/components/AmountInput';
 import { Check } from '@/components/Check';
 import { Field } from '@/components/Field';
@@ -136,11 +137,9 @@ function JamiyaSheet({ jamiya, onClose }: { jamiya?: Jamiya; onClose: () => void
   );
 }
 
-const linkClass =
-  'flex h-11 flex-1 items-center justify-center rounded-lg bg-accent font-bold text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
-
 export function Jamiyas({ jamiyas, accounts }: { jamiyas: Jamiya[]; accounts: Account[] }) {
   const [editing, setEditing] = useState<Jamiya | 'new' | null>(null);
+  const { act, busy } = useAct();
 
   return (
     <div className="space-y-2">
@@ -183,17 +182,35 @@ export function Jamiyas({ jamiyas, accounts }: { jamiyas: Jamiya[]; accounts: Ac
                 <span className="font-bold">{jamiya.months_left}</span>
               </Row>
             </dl>
+            <div className="flex gap-2">
+              <Link
+                to={`/log?account_id=${jamiya.account_id}`}
+                className="flex h-11 items-center font-bold text-primary"
+              >
+                {ar.jamiya.history}
+              </Link>
+              {jamiya.months_left === 0 && !/[1-9]/.test(balance) && (
+                <Button
+                  variant="outline"
+                  className="flex-1"
+                  disabled={busy}
+                  onClick={() =>
+                    void act(() => http.put(`/accounts/${jamiya.account_id}`, { archived: true }))
+                  }
+                >
+                  {ar.jamiya.done}
+                </Button>
+              )}
+            </div>
             {(isPositive(jamiya.remaining) || jamiya.payout_due) && (
               <div className="flex gap-2">
                 {isPositive(jamiya.remaining) && (
-                  <Link to={`/transfer?to=${jamiya.account_id}`} className={linkClass}>
-                    {ar.jamiya.pay}
-                  </Link>
+                  <ActionLink to={`/transfer?to=${jamiya.account_id}`}>{ar.jamiya.pay}</ActionLink>
                 )}
                 {jamiya.payout_due && (
-                  <Link to={`/transfer?from=${jamiya.account_id}`} className={linkClass}>
+                  <ActionLink to={`/transfer?from=${jamiya.account_id}`}>
                     {ar.jamiya.collect}
-                  </Link>
+                  </ActionLink>
                 )}
               </div>
             )}

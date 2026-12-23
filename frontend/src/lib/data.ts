@@ -6,7 +6,7 @@ import { ar } from '@/i18n/ar';
 
 import { errorBody, errorMessage, http } from './api';
 import { confirm } from './confirm';
-import type { Bootstrap, Operation, Setup, Wealth } from './types';
+import type { Bootstrap, Operation, Prices, Setup, Statement, Wealth } from './types';
 
 export function useBootstrap() {
   return useQuery({
@@ -30,6 +30,8 @@ export function refresh(client: QueryClient) {
       'payday',
       'setup',
       'wealth',
+      'prices',
+      'statement',
     ].map((key) => client.invalidateQueries({ queryKey: [key] })),
   );
 }
@@ -109,5 +111,19 @@ export function useSetup() {
   return useQuery({
     queryKey: ['setup'],
     queryFn: async () => (await http.get<{ data: Setup }>('/setup')).data.data,
+  });
+}
+
+export function usePrices() {
+  return useQuery({
+    queryKey: ['prices'],
+    queryFn: async () => (await http.get<{ data: Prices }>('/prices')).data.data,
+  });
+}
+
+export function useStatement(accountId: number) {
+  return useQuery({
+    queryKey: ['statement', accountId],
+    queryFn: async () => (await http.get<Statement>(`/accounts/${accountId}/statement`)).data,
   });
 }

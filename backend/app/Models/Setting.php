@@ -31,8 +31,14 @@ class Setting extends Model
         return self::query()->find($key)->value ?? $default;
     }
 
+    /** Null forgets it. */
     public static function write(string $key, mixed $value): void
     {
+        if ($value === null) {
+            self::query()->whereKey($key)->delete();
+
+            return;
+        }
         self::query()->updateOrCreate(['key' => $key], ['value' => $value]);
     }
 }

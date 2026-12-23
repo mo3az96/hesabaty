@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domain\Prices\Prices;
 use App\Domain\Wealth\ProjectProfit;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -12,6 +13,9 @@ Schedule::call(fn () => Cache::forever('scheduler.heartbeat', now()->toIso8601St
 
 // Due on the 1st; every hour, so that a server that was down makes it up.
 Schedule::call(fn () => app(ProjectProfit::class)->run())->name('project-profit')->hourly();
+
+// Twice a day; hourly runs only repeat a failed one.
+Schedule::call(fn () => app(Prices::class)->updateIfDue())->name('prices')->hourlyAt(10);
 
 Schedule::call(fn () => Artisan::call('backup:clean'))->name('backup-clean')->dailyAt('01:30');
 Schedule::call(fn () => Artisan::call('backup:run', ['--only-db' => true]))->name('backup')->dailyAt('02:00');

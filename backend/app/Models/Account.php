@@ -17,6 +17,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $system_key
  * @property int|null $person_id
  * @property Carbon|null $archived_at
+ * @property bool $is_loan
+ * @property Carbon|null $due_date
  */
 class Account extends Model
 {
@@ -30,12 +32,12 @@ class Account extends Model
 
     public const PROJECT = 'project';
 
-    protected $fillable = ['kind', 'currency', 'name', 'system_key', 'person_id', 'sort', 'archived_at'];
+    protected $fillable = ['kind', 'currency', 'name', 'system_key', 'person_id', 'sort', 'archived_at', 'is_loan', 'due_date'];
 
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['kind' => AccountKind::class, 'archived_at' => 'datetime'];
+        return ['kind' => AccountKind::class, 'archived_at' => 'datetime', 'is_loan' => 'boolean', 'due_date' => 'date:Y-m-d'];
     }
 
     /** @return BelongsTo<Person, $this> */

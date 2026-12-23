@@ -13,6 +13,7 @@ import { setUnauthenticatedHandler } from '@/lib/api';
 import { sessionKey } from '@/lib/session';
 import { AddPage } from '@/pages/AddPage';
 import { EditPage } from '@/pages/EditPage';
+import { GoldPage } from '@/pages/GoldPage';
 import { HomePage } from '@/pages/HomePage';
 import { HousePage } from '@/pages/HousePage';
 import { LogPage } from '@/pages/LogPage';
@@ -20,6 +21,9 @@ import { CategoriesPage, PeoplePage, UncategorisedPage, WalletsPage } from '@/pa
 import { MonthsPage } from '@/pages/MonthsPage';
 import { ContributorsPage, FixedItemsPage } from '@/pages/MonthlyLists';
 import { PaydayPage } from '@/pages/PaydayPage';
+import { PersonPage } from '@/pages/PersonPage';
+import { PricesPage } from '@/pages/PricesPage';
+import { ProjectPage } from '@/pages/ProjectPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { SetupPage, SetupStepPage } from '@/pages/SetupPage';
 import { TransferPage } from '@/pages/TransferPage';
@@ -52,6 +56,10 @@ const router = createBrowserRouter([
       { path: '/settings/wallets', element: <WalletsPage /> },
       { path: '/settings/categories', element: <CategoriesPage /> },
       { path: '/settings/people', element: <PeoplePage /> },
+      { path: '/wealth/gold', element: <GoldPage /> },
+      { path: '/wealth/project', element: <ProjectPage /> },
+      { path: '/wealth/people/:id', element: <PersonPage /> },
+      { path: '/settings/prices', element: <PricesPage /> },
       { path: '/setup', element: <SetupPage /> },
       { path: '/setup/:step', element: <SetupStepPage /> },
       { path: '/house', element: <HousePage /> },

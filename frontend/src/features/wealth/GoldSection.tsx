@@ -1,85 +1,56 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
 
 import { AmountInput } from '@/components/AmountInput';
-import { Segmented } from '@/components/Choice';
 import { DateInput } from '@/components/DateInput';
 import { Field } from '@/components/Field';
 import { ItemButton, Nothing } from '@/components/ItemButton';
 import { Money } from '@/components/Money';
 import { Row } from '@/components/Row';
 import { Button } from '@/components/ui/button';
-import { Card, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { selectClass } from '@/components/ui/select';
 import { Sheet } from '@/components/ui/sheet';
+import { WalletSelect } from '@/components/WalletSelect';
 import { ar } from '@/i18n/ar';
 import { useAct } from '@/lib/act';
 import { http } from '@/lib/api';
-import { useDelete } from '@/lib/data';
-import { dayName, today } from '@/lib/dates';
+import { askingFirst, useDelete } from '@/lib/data';
+import { today } from '@/lib/dates';
 import { finished, formatPlain, isNegative, isPositive } from '@/lib/money';
-import type { GoldLot, Wealth } from '@/lib/types';
+import { usualWallet } from '@/lib/wallets';
+import type { Account, GoldLot } from '@/lib/types';
 import { newUuid } from '@/lib/uuid';
 
 const KARATS = [24, 22, 21, 18, 14];
 
-export function GoldPriceCard({ price }: { price: Wealth['gold']['price'] }) {
-  const { act, busy } = useAct();
-  const [karat, setKarat] = useState<'21' | '24'>('21');
-  const [value, setValue] = useState('');
-
-  const save = async () => {
-    const saved = await act(() =>
-      http.post('/prices', { kind: 'gold_24k', value: finished(value), karat: Number(karat) }),
-    );
-    if (!saved) return;
-    setValue('');
-    toast.success(ar.common.saved);
-  };
-
+export function GainRow({ gain }: { gain: string }) {
+  const lost = isNegative(gain);
   return (
-    <Card className="space-y-3">
-      <CardTitle className="mb-0">{ar.gold.price}</CardTitle>
-      <Segmented
-        label={ar.gold.karat}
-        options={[
-          ['21', `${ar.gold.karat} 21`],
-          ['24', `${ar.gold.karat} 24`],
-        ]}
-        value={karat}
-        onChange={setKarat}
-      />
-      <form
-        className="flex items-end gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (isPositive(value) && !busy) void save();
-        }}
-      >
-        <div className="flex-1">
-          <AmountInput id="gold-price" value={value} onChange={setValue} />
-        </div>
-        <Button type="submit" className="h-12" disabled={!isPositive(value) || busy}>
-          {ar.common.save}
-        </Button>
-      </form>
-      {price && (
-        <p className="text-sm text-muted-foreground">
-          {ar.gold.karat} 24: <Money value={Number(price.value).toFixed(2)} />، {ar.manage.updated}{' '}
-          {dayName(price.at.slice(0, 10))}
-        </p>
-      )}
-    </Card>
+    <Row label={lost ? ar.gold.loss : ar.gold.gain}>
+      <Money value={gain.replace('-', '')} className={lost ? 'text-expense' : 'text-income'} />
+    </Row>
   );
 }
 
-function LotSheet({ lot, onClose }: { lot?: GoldLot; onClose: () => void }) {
+function LotSheet({
+  lot,
+  accounts,
+  owned,
+  onClose,
+}: {
+  lot?: GoldLot;
+  accounts: Account[];
+  owned?: boolean;
+  onClose: () => void;
+}) {
   const { act, busy, errors } = useAct();
   const remove = useDelete();
   const [uuid] = useState(newUuid);
   const [amount, setAmount] = useState(formatPlain(lot?.cost));
+  const [walletId, setWalletId] = useState(() =>
+    lot ? lot.account_id : owned ? null : usualWallet(accounts),
+  );
   const [date, setDate] = useState(lot?.date ?? today());
   const [place, setPlace] = useState(lot?.storage_place ?? '');
   const [pieces, setPieces] = useState(
@@ -96,6 +67,7 @@ function LotSheet({ lot, onClose }: { lot?: GoldLot; onClose: () => void }) {
   const save = async () => {
     const body = {
       amount: finished(amount),
+      account_id: walletId,
       date,
       storage_place: place.trim() || null,
       pieces: pieces.map((p) => ({
@@ -105,9 +77,15 @@ function LotSheet({ lot, onClose }: { lot?: GoldLot; onClose: () => void }) {
       })),
     };
     const saved = await act(() =>
-      lot
-        ? http.put(`/gold/${lot.operation_id}`, { ...body, version: lot.version })
-        : http.post('/gold', { ...body, uuid }),
+      askingFirst((accept_negative) =>
+        lot
+          ? http.put(`/gold/${lot.operation_id}`, {
+              ...body,
+              version: lot.version,
+              accept_negative,
+            })
+          : http.post('/gold', { ...body, uuid, accept_negative }),
+      ),
     );
     if (saved) onClose();
   };
@@ -183,6 +161,15 @@ function LotSheet({ lot, onClose }: { lot?: GoldLot; onClose: () => void }) {
           <Plus />
           {ar.gold.addPiece}
         </Button>
+        <Field id="gold-wallet" label={ar.gold.paidFrom} error={errors.account_id?.[0]}>
+          <WalletSelect
+            id="gold-wallet"
+            accounts={accounts}
+            value={walletId}
+            onChange={setWalletId}
+            none={ar.gold.before}
+          />
+        </Field>
         <Field id="gold-date" label={ar.gold.bought} error={errors.date?.[0]}>
           <DateInput id="gold-date" value={date} onChange={setDate} />
         </Field>
@@ -194,15 +181,16 @@ function LotSheet({ lot, onClose }: { lot?: GoldLot; onClose: () => void }) {
             onChange={(event) => setPlace(event.target.value)}
           />
         </Field>
+        {lot?.sold && <p className="font-semibold text-warning">{ar.gold.soldLock}</p>}
         <div className="flex gap-2">
-          <Button type="submit" className="flex-1" disabled={!ready || busy}>
+          <Button type="submit" className="flex-1" disabled={!ready || busy || lot?.sold}>
             {ar.common.save}
           </Button>
           {lot && (
             <Button
               variant="destructive"
               className="flex-1"
-              disabled={busy}
+              disabled={busy || lot.sold}
               onClick={() =>
                 void remove({ id: lot.operation_id, version: lot.version }).then(
                   (done) => done && onClose(),
@@ -219,7 +207,16 @@ function LotSheet({ lot, onClose }: { lot?: GoldLot; onClose: () => void }) {
   );
 }
 
-export function GoldLots({ lots }: { lots: GoldLot[] }) {
+/** `owned`: what is added here was mine before the app, so no wallet paid for it. */
+export function GoldLots({
+  lots,
+  accounts,
+  owned,
+}: {
+  lots: GoldLot[];
+  accounts: Account[];
+  owned?: boolean;
+}) {
   const [editing, setEditing] = useState<GoldLot | 'new' | null>(null);
 
   return (
@@ -245,12 +242,7 @@ export function GoldLots({ lots }: { lots: GoldLot[] }) {
                 <Row label={ar.gold.value}>
                   <Money value={lot.value} />
                 </Row>
-                <Row label={isNegative(lot.gain) ? ar.gold.loss : ar.gold.gain}>
-                  <Money
-                    value={lot.gain.replace('-', '')}
-                    className={isNegative(lot.gain) ? 'text-expense' : 'text-income'}
-                  />
-                </Row>
+                <GainRow gain={lot.gain} />
               </>
             )}
           </dl>
@@ -258,10 +250,15 @@ export function GoldLots({ lots }: { lots: GoldLot[] }) {
       ))}
       <Button variant="soft" className="w-full" onClick={() => setEditing('new')}>
         <Plus />
-        {ar.gold.add}
+        {owned ? ar.gold.add : ar.gold.buy}
       </Button>
       {editing && (
-        <LotSheet lot={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)} />
+        <LotSheet
+          lot={editing === 'new' ? undefined : editing}
+          accounts={accounts}
+          owned={owned}
+          onClose={() => setEditing(null)}
+        />
       )}
     </div>
   );

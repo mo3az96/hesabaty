@@ -16,7 +16,7 @@ class OperationRequest extends FormRequest
 {
     use CleansAmounts;
 
-    private const DECIMALS = ['amount', 'to_amount', 'rate', 'fee', 'actual'];
+    private const DECIMALS = ['amount', 'to_amount', 'rate', 'fee', 'actual', 'reinvested'];
 
     protected function prepareForValidation(): void
     {
@@ -29,18 +29,25 @@ class OperationRequest extends FormRequest
         $type = OperationType::tryFrom((string) $this->input('type'));
         $spending = in_array($type, [OperationType::Expense, OperationType::HouseExpense], true);
         $isAdjustment = $type === OperationType::Adjustment;
+        $isDistribution = $type === OperationType::Distribution;
+        $isSale = $type === OperationType::GoldSell;
 
         return [
             'uuid' => [Rule::requiredIf($this->isMethod('POST') && ! $this->routeIs('operations.preview')), 'uuid'],
             'type' => ['required', Rule::in($this->allowedTypes())],
             // A day ahead, for a phone whose clock is already past midnight.
             'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:2000-01-01', 'before_or_equal:tomorrow'],
-            'amount' => [Rule::requiredIf(! $isAdjustment), 'nullable', new DecimalString(signed: $isAdjustment)],
+            'amount' => [Rule::requiredIf(! $isAdjustment), 'nullable', new DecimalString(signed: $isAdjustment || $type === OperationType::WriteOff)],
             'to_amount' => ['nullable', new DecimalString],
             'rate' => ['nullable', new DecimalString(places: 6)],
             'fee' => ['nullable', new DecimalString],
             'actual' => ['nullable', new DecimalString(signed: true)],
-            'account_id' => [Rule::requiredIf($type !== OperationType::HouseContribution), 'nullable', 'integer', 'exists:accounts,id'],
+            'account_id' => [Rule::requiredIf($type !== OperationType::HouseContribution && ! $isDistribution), 'nullable', 'integer', 'exists:accounts,id'],
+            // The part of a yearly distribution that stays in the project.
+            'reinvested' => [Rule::prohibitedIf(! $isDistribution), 'nullable', new DecimalString],
+            'sold' => [Rule::requiredIf($isSale), Rule::prohibitedIf(! $isSale), 'array', 'max:50'],
+            'sold.*.piece_id' => ['required', 'integer'],
+            'sold.*.weight' => ['required', new DecimalString(places: 3, integerDigits: 7)],
             'to_account_id' => [Rule::requiredIf((bool) $type?->isTransfer()), 'nullable', 'integer', 'exists:accounts,id'],
             'category_id' => ['nullable', 'integer', Rule::exists('categories', 'id')->where('direction', ($type === OperationType::Income ? Direction::Income : Direction::Expense)->value)],
             'person_id' => ['nullable', 'integer', 'exists:people,id'],
@@ -66,6 +73,7 @@ class OperationRequest extends FormRequest
     private function allowedTypes(): array
     {
         return array_values(array_map(fn (OperationType $t): string => $t->value, array_filter(OperationType::cases(), fn (OperationType $t): bool => $t->isTransfer()
-            || in_array($t, [OperationType::Expense, OperationType::Income, OperationType::HouseExpense, OperationType::HouseContribution, OperationType::Adjustment], true))));
+            || in_array($t, [OperationType::Expense, OperationType::Income, OperationType::HouseExpense, OperationType::HouseContribution, OperationType::Adjustment,
+                OperationType::Distribution, OperationType::GoldSell, OperationType::WriteOff], true))));
     }
 }

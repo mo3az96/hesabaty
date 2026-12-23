@@ -6,9 +6,14 @@ namespace App\Domain\Month;
 
 use App\Domain\Household\Household;
 use App\Domain\Household\Week;
+use App\Domain\Ledger\Balances;
 use App\Domain\Ledger\Months;
+use App\Domain\Prices\Prices;
 use App\Domain\Wealth\JamiyaStatus;
+use App\Enums\PriceKind;
+use App\Models\Account;
 use App\Models\FixedItem;
+use App\Models\GoldPiece;
 use App\Models\Jamiya;
 use App\Models\Month;
 use App\Models\Operation;
@@ -19,7 +24,7 @@ use Illuminate\Database\Eloquent\Collection;
 /** What the home screen asks for. It never acts by itself. */
 final class Reminders
 {
-    public function __construct(private readonly Months $months, private readonly Household $household, private readonly Backups $backups) {}
+    public function __construct(private readonly Months $months, private readonly Household $household, private readonly Backups $backups, private readonly Balances $balances) {}
 
     /**
      * @param  list<Week>  $weeks
@@ -53,6 +58,28 @@ final class Reminders
             if ($status->payoutIsDue()) {
                 $list[] = ['kind' => 'payout', 'amount' => (string) $jamiya->totalPayout(), ...$about];
             }
+        }
+        $balances = $this->balances->all();
+        $isHeld = fn (Account $a): bool => isset($balances[$a->id]) && ! $balances[$a->id]->isZero();
+        foreach (Account::query()->where('is_loan', true)->whereNull('archived_at')->where('due_date', '<=', $today)->get()->filter($isHeld) as $loan) {
+            $list[] = ['kind' => 'loan', 'name' => $loan->name, 'account_id' => (string) $loan->id];
+        }
+        // Prices matter only for what I hold.
+        $dollars = array_filter(Account::query()->where('currency', 'USD')->get()->all(), $isHeld);
+        $held = [
+            PriceKind::UsdEgp->value => $dollars !== [],
+            PriceKind::Gold24->value => GoldPiece::query()->whereRaw('weight > (SELECT COALESCE(SUM(weight), 0) FROM gold_sales WHERE gold_piece_id = gold_pieces.id)')->exists(),
+        ];
+        foreach (PriceKind::cases() as $kind) {
+            $about = ['name' => __("ledger.prices.{$kind->value}")];
+            if (Prices::pending($kind) !== null) {
+                $list[] = ['kind' => 'price_jump', ...$about];
+            } elseif ($held[$kind->value] && Prices::isStale($kind)) {
+                $list[] = ['kind' => 'price_stale', ...$about];
+            }
+        }
+        if ($held[PriceKind::Gold24->value] && Prices::gapIsOld()) {
+            $list[] = ['kind' => 'gold_gap'];
         }
         $backup = $this->backups->all()[0] ?? null;
         if ($backup !== null && now()->subDays(2)->isAfter($backup['at'])) {

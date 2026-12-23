@@ -27,9 +27,9 @@ final class Openings
             ?? ($today->day > 15 ? $today->startOfMonth()->addMonth() : $today->startOfMonth())->format('Y-m-d');
     }
 
-    public function set(Account $account, ?BigDecimal $amount): void
+    public function set(Account $account, ?BigDecimal $amount, ?string $uuid = null): void
     {
-        DB::transaction(function () use ($account, $amount): void {
+        DB::transaction(function () use ($account, $amount, $uuid): void {
             Chart::locked();
             $current = $this->all()->get($account->id);
             if ($amount === null || $amount->isZero()) {
@@ -43,7 +43,7 @@ final class Openings
             Setting::write('opening_date', self::date());
             if ($current === null) {
                 $this->ledger->record(OperationData::from([
-                    'uuid' => (string) Str::uuid(), 'type' => OperationType::Opening, 'date' => self::date(), 'account_id' => $account->id, 'amount' => $amount,
+                    'uuid' => $uuid ?? (string) Str::uuid(), 'type' => OperationType::Opening, 'date' => self::date(), 'account_id' => $account->id, 'amount' => $amount,
                 ]));
             } elseif (! BigDecimal::of($current->payload['amount'])->isEqualTo($amount)) {
                 $this->ledger->change($current, $this->ledger->entered($current)->with(['amount' => $amount]), $current->version);

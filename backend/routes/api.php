@@ -18,10 +18,12 @@ use App\Http\Controllers\Api\V1\JamiyaController;
 use App\Http\Controllers\Api\V1\MonthController;
 use App\Http\Controllers\Api\V1\OperationController;
 use App\Http\Controllers\Api\V1\PaydayController;
+use App\Http\Controllers\Api\V1\PersonAccountController;
 use App\Http\Controllers\Api\V1\PersonController;
 use App\Http\Controllers\Api\V1\PriceController;
 use App\Http\Controllers\Api\V1\SettingController;
 use App\Http\Controllers\Api\V1\SetupController;
+use App\Http\Controllers\Api\V1\StatementController;
 use App\Http\Controllers\Api\V1\SummaryController;
 use App\Http\Controllers\Api\V1\WealthController;
 use Illuminate\Support\Facades\Route;
@@ -48,9 +50,15 @@ Route::prefix('v1')->group(function (): void {
         Route::apiResource('accounts', AccountController::class)->only(['store', 'update']);
         Route::get('categories/uncategorised', [CategoryController::class, 'uncategorised']);
         Route::post('categories/categorise', [CategoryController::class, 'categorise']);
+        Route::get('accounts/{account}/statement', StatementController::class);
+        Route::apiResource('person-accounts', PersonAccountController::class)->only(['store', 'update'])->parameters(['person-accounts' => 'account']);
         Route::apiResource('categories', CategoryController::class)->only(['store', 'update']);
         Route::apiResource('people', PersonController::class)->only(['store', 'update']);
+        Route::get('prices', [PriceController::class, 'index']);
         Route::post('prices', [PriceController::class, 'store']);
+        Route::post('prices/automatic', [PriceController::class, 'automatic']);
+        Route::post('prices/confirm', [PriceController::class, 'confirm']);
+        Route::post('prices/refresh', [PriceController::class, 'refresh']);
         Route::put('settings', [SettingController::class, 'update']);
 
         Route::apiResource('months', MonthController::class)->except('show');
@@ -71,6 +79,7 @@ Route::prefix('v1')->group(function (): void {
         Route::put('gold/{operation}', [GoldController::class, 'update']);
         Route::apiResource('jamiyas', JamiyaController::class)->only(['store', 'update']);
         Route::apiResource('assets', AssetController::class)->only(['store', 'update', 'destroy']);
+        Route::delete('assets/{asset}/valuations/{date}', [AssetController::class, 'forget'])->where('date', '\d{4}-\d{2}-\d{2}');
 
         Route::get('backups', [BackupController::class, 'index']);
         Route::get('backups/{name}', [BackupController::class, 'show'])->where('name', '[\w.-]+');

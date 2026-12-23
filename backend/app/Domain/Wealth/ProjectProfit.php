@@ -7,8 +7,11 @@ namespace App\Domain\Wealth;
 use App\Domain\Ledger\Chart;
 use App\Domain\Ledger\Ledger;
 use App\Domain\Ledger\OperationData;
+use App\Enums\Direction;
 use App\Enums\OperationType;
 use App\Models\Account;
+use App\Models\Category;
+use App\Models\Effect;
 use App\Models\Jamiya;
 use App\Models\Operation;
 use App\Models\Setting;
@@ -42,6 +45,13 @@ final class ProjectProfit
         $rate = self::rate();
 
         return $rate === null ? Decimal::money(0) : Decimal::money($this->stake->earning($day)->multipliedBy($rate)->dividedBy(100, 10, RoundingMode::HalfUp));
+    }
+
+    /** Monthly profits and yearly distributions together. */
+    public function countedSince(string $date): BigDecimal
+    {
+        return Decimal::money((string) Effect::query()->toBase()->where('direction', Direction::Income->value)->where('date', '>=', $date)
+            ->whereIn('category_id', Category::query()->where('system_key', Category::PROJECT_PROFIT)->select('id')->toBase())->selectRaw('COALESCE(SUM(amount), 0) AS total')->value('total'));
     }
 
     /** @return int how many months were recorded */

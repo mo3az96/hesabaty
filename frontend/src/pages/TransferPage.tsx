@@ -1,4 +1,4 @@
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { Segmented } from '@/components/Choice';
 import { WithData } from '@/components/WithData';
@@ -8,6 +8,7 @@ import { ar } from '@/i18n/ar';
 export function TransferPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
+  const { key } = useLocation();
   const id = (name: string) => Number(params.get(name)) || undefined;
 
   return (
@@ -30,7 +31,8 @@ export function TransferPage() {
             from={id('from')}
             to={id('to')}
             loan={data.transfers.find((t) => t.from === id('from') && t.to === id('to'))?.as_loan}
-            onSaved={() => navigate('/')}
+            // Back to where it was started from: home, a person, the project.
+            onSaved={() => (key === 'default' ? navigate('/') : navigate(-1))}
           />
         )}
       </WithData>

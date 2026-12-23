@@ -10,13 +10,13 @@ import { Failed, Loading } from '@/components/States';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { BudgetCard } from '@/features/house/BudgetCard';
-import { DollarCard } from '@/features/manage/DollarCard';
+import { DollarCard, GoldPriceCard } from '@/features/prices/PriceCards';
 import { ContributorList, FixedItemList } from '@/features/manage/lists';
 import { MonthForm } from '@/features/month/MonthForm';
 import { BalancesForm } from '@/features/setup/BalancesForm';
 import { People } from '@/features/setup/People';
 import { Assets } from '@/features/wealth/AssetSection';
-import { GoldLots, GoldPriceCard } from '@/features/wealth/GoldSection';
+import { GoldLots } from '@/features/wealth/GoldSection';
 import { Jamiyas } from '@/features/wealth/JamiyaSection';
 import { WorthCard } from '@/features/wealth/WorthCard';
 import { ar } from '@/i18n/ar';
@@ -253,8 +253,8 @@ export function SetupStepPage() {
       )}
       {step === 'gold' && (
         <>
-          <GoldPriceCard price={wealth.gold.price} />
-          <GoldLots lots={wealth.gold.lots} />
+          <GoldPriceCard />
+          <GoldLots lots={wealth.gold.lots} accounts={data.accounts} owned />
         </>
       )}
       {step === 'project' && (

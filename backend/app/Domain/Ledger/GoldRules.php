@@ -49,7 +49,10 @@ final class GoldRules
 
         $sales = [];
         foreach ($data->sold as $line) {
-            $piece = GoldPiece::query()->with('sales')->find($line['piece_id']) ?? throw Chart::error('sold', 'piece_gone');
+            $piece = GoldPiece::query()->with(['sales', 'lot'])->find($line['piece_id']) ?? throw Chart::error('sold', 'piece_gone');
+            if ($piece->lot->date->format('Y-m-d') > $data->date) {
+                throw Chart::error('date', 'sold_before_bought');
+            }
             $weight = Decimal::round($line['weight'], Decimal::WEIGHT);
             $left = self::weightLeft($piece);
             if (! $weight->isPositive() || $weight->isGreaterThan($left)) {

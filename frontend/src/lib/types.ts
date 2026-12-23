@@ -32,7 +32,18 @@ export interface Summary {
   /** Ids of the fixed items not paid yet this month. */
   unpaid: number[];
   reminders: {
-    kind: 'setup' | 'payday' | 'week' | 'shortfall' | 'jamiya' | 'payout' | 'backup';
+    kind:
+      | 'setup'
+      | 'payday'
+      | 'week'
+      | 'shortfall'
+      | 'jamiya'
+      | 'payout'
+      | 'backup'
+      | 'loan'
+      | 'price_jump'
+      | 'price_stale'
+      | 'gold_gap';
     amount?: string;
     name?: string;
     account_id?: string;
@@ -163,6 +174,7 @@ export interface Operation {
     account_id?: number;
     to_account_id?: number;
     as_loan?: boolean;
+    reinvested?: string;
   };
   movements: { account_id: number; amount: string }[];
   effects: {
@@ -192,7 +204,9 @@ export interface GoldLot {
   version: number;
   date: string;
   storage_place: string | null;
+  account_id: number | null;
   opening: boolean;
+  sold: boolean;
   cost: string;
   value: string | null;
   gain: string | null;
@@ -229,11 +243,24 @@ export interface Asset {
   total_value: string;
   share_value: string;
   date: string | null;
+  history: { date: string; total_value: string; share_value: string }[];
 }
 
 export interface Wealth {
-  gold: { lots: GoldLot[]; price: { value: string; at: string } | null };
-  project: { rate: string | null; next_profit: string; next_date: string };
+  gold: {
+    lots: GoldLot[];
+    total: { cost: string; value: string | null; gain: string | null; fine: string };
+    sales: { operation_id: number; date: string; weight: string; proceeds: string; gain: string }[];
+  };
+  project: {
+    rate: string | null;
+    earning: string;
+    this_year: string;
+    next_profit: string;
+    next_date: string;
+    deposits: { date: string; amount: string; earns_from: string }[];
+  };
+  people: PersonAccount[];
   jamiyas: Jamiya[];
   assets: Asset[];
 }
@@ -244,4 +271,42 @@ export interface Setup {
   profit_rate: string | null;
   /** Opening balances by account id. */
   balances: Record<string, string>;
+}
+
+export interface PersonAccount {
+  id: number;
+  name: string;
+  currency: Currency;
+  balance: string;
+  is_loan: boolean;
+  due_date: string | null;
+  loan: { amount: string; repaid: string } | null;
+}
+
+export type PriceKind = 'usd_egp' | 'gold_24k';
+
+export interface PriceInfo {
+  value: string | null;
+  at: string | null;
+  source: string | null;
+  fixed: boolean;
+  stale: boolean;
+  pending: { value: string; source: string; at: string } | null;
+  history: { date: string; value: string }[];
+}
+
+export interface Prices {
+  usd: PriceInfo;
+  gold: PriceInfo & {
+    value_21: string | null;
+    gap: { percent: string; at: string } | null;
+    gap_is_old: boolean;
+  };
+}
+
+export interface Statement {
+  data: Operation[];
+  /** By operation id: what it changed, and the balance after it. */
+  lines: Record<string, { change: string; balance: string }>;
+  more: boolean;
 }

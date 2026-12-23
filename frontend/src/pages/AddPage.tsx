@@ -28,7 +28,14 @@ export function AddPage() {
         }
       />
       <WithData>
-        {(data) => <EntryForm key={kind} data={data} kind={house ? 'house_expense' : kind} />}
+        {(data) => (
+          <EntryForm
+            key={kind}
+            data={data}
+            kind={house ? 'house_expense' : kind}
+            account={Number(params.get('account')) || undefined}
+          />
+        )}
       </WithData>
     </div>
   );

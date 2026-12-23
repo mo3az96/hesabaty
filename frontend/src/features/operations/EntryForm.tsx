@@ -29,11 +29,14 @@ function defaultAccount(accounts: Account[], type: EntryType): number | null {
 export function EntryForm({
   data,
   kind,
+  account: startWith,
   editing,
   onSaved,
 }: {
   data: Bootstrap;
   kind: EntryType;
+  /** Who or what pays, instead of the usual wallet. */
+  account?: number;
   editing?: Operation;
   onSaved?: () => void;
 }) {
@@ -47,7 +50,7 @@ export function EntryForm({
   const [picked, setPicked] = useState(!!editing);
   const [categoryId, setCategoryId] = useState(editing?.category_id ?? null);
   const [accountId, setAccountId] = useState(
-    editing?.input.account_id ?? defaultAccount(data.accounts, type),
+    editing?.input.account_id ?? startWith ?? defaultAccount(data.accounts, type),
   );
   const [personId, setPersonId] = useState(editing?.person_id ?? null);
   const [date, setDate] = useState(editing?.date ?? today());

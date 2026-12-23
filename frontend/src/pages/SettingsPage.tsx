@@ -10,7 +10,6 @@ import { Card, CardTitle } from '@/components/ui/card';
 import { ChangePasswordForm } from '@/features/auth/ChangePasswordForm';
 import { BudgetCard } from '@/features/house/BudgetCard';
 import { BackupCard } from '@/features/manage/BackupCard';
-import { DollarCard } from '@/features/manage/DollarCard';
 import { ar } from '@/i18n/ar';
 import { errorMessage, http } from '@/lib/api';
 import { sessionKey } from '@/lib/session';
@@ -39,6 +38,7 @@ export function SettingsPage() {
         {(
           [
             ['/setup', ar.setup.title],
+            ['/settings/prices', ar.prices.title],
             ['/settings/wallets', ar.manage.wallets],
             ['/settings/categories', ar.manage.categories],
             ['/uncategorised', ar.manage.uncategorised],
@@ -60,8 +60,6 @@ export function SettingsPage() {
       </nav>
 
       <BudgetCard />
-      <DollarCard />
-
       <BackupCard />
 
       <Card>

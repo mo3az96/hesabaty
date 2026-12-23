@@ -11,6 +11,11 @@ export function formatAmount(value: string): string {
   return negative && text !== '0' ? `-${text}` : text;
 }
 
+/** A price or rate, to the piastre. Only for showing. */
+export function shortPrice(value: string): string {
+  return Number(value).toFixed(2);
+}
+
 export function isNegative(value: string): boolean {
   return value.startsWith('-') && /[1-9]/.test(value);
 }

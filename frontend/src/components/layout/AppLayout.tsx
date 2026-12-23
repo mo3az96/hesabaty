@@ -101,6 +101,9 @@ const titles: Record<string, string> = {
   '/settings/wallets': ar.manage.wallets,
   '/settings/categories': ar.manage.categories,
   '/settings/people': ar.manage.people,
+  '/settings/prices': ar.prices.title,
+  '/wealth/gold': ar.gold.title,
+  '/wealth/project': ar.project.title,
   '/uncategorised': ar.manage.uncategorised,
 };
 
@@ -130,7 +133,11 @@ export function AppLayout() {
           <div className="mx-auto flex h-14 max-w-2xl items-center justify-between px-4 md:h-20">
             <h1 className="text-xl font-extrabold md:text-2xl">
               {titles[pathname] ??
-                (pathname.startsWith('/setup') ? ar.setup.title : ar.common.edit)}
+                (pathname.startsWith('/setup')
+                  ? ar.setup.title
+                  : pathname.startsWith('/wealth/people')
+                    ? ar.manage.people
+                    : ar.common.edit)}
             </h1>
             <Link
               to="/settings"

@@ -14,6 +14,9 @@ beforeEach(function (): void {
     $this->travelTo('2027-01-01 10:00');
     book();
     Setting::write('setup_done', true);
+    // Prices do not age here.
+    Setting::write('price_fixed_usd_egp', true);
+    Setting::write('price_fixed_gold_24k', true);
     $this->actingAs(User::factory()->create());
     $this->household = fn (string $query = '') => $this->getJson("/api/v1/household$query")->assertOk()->json('data');
     $this->startWeek = fn (string $week, string $amount, array $more = []) => $this->postJson("/api/v1/household/weeks/$week/start", ['uuid' => (string) Str::uuid(), 'amount' => $amount, ...$more]);

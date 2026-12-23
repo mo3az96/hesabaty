@@ -41,7 +41,6 @@
 - A category given to a description once is suggested from then on, even if a later entry was saved without one.
 - Description, category and person are matched after folding Arabic letters (hamza, taa marbuta, yaa) in search and suggestions.
 - An account can be archived only at zero balance. Built-in household accounts and automatic categories can only be renamed.
-- The dollar rate is typed in settings until automatic prices arrive in sprint 5.
 
 ## Months and the household
 - The month's label follows its start date; a payday after the 15th names the following month. The payday reminder uses the same rule.
@@ -66,6 +65,23 @@
 - Gold is valued at the 24k price by purity. A 21k shop price is converted when it is entered.
 - Land counts at my share of its latest valuation. It has no movements.
 - The profit rate has no default in the code (this repository is public).
+
+## Prices
+- Sources are classes behind one interface, listed in `config/prices.php` and tried in order. Dollar: open.er-api.com, then the
+  public-domain currency-api. Gold: gold-api.com, then goldprice.dev. Two of them ask for a visible link; the prices screen has it.
+- A price whose own timestamp is over 4 days old counts as a failure (markets close for a weekend). The app calls its price stale
+  after 3 days without a successful fetch.
+- Fetched twice a day. The hourly run only repeats a failed one.
+- A jump of over 15% waits for confirmation. Confirming the dollar also moves gold, since it is the same jump.
+- Typing a dollar price fixes it. Typing a shop's gold price measures the local gap and stays automatic, unless "fixed" is chosen.
+  A gap beyond 30% is refused as a typing mistake.
+- A shop price entered while no source answers is kept, and measured against the first world price that arrives within 3 days.
+- Reminders about prices appear only while I hold dollars or gold.
+
+## People
+- A loan and a current account are the same kind of account; a loan also shows how much was repaid and may have an expected date.
+- A second loan of the same person gets its own account, named "سلفة ...", so that each is paid back separately.
+- What a loan amounted to is read from its movements in the direction of the first one.
 
 ## Security
 - Sign-in is limited to 5 failures per address in 15 minutes. There is no limit across addresses: it would let a stranger lock the
