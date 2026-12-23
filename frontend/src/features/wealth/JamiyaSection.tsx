@@ -16,9 +16,12 @@ import { Sheet } from '@/components/ui/sheet';
 import { ar } from '@/i18n/ar';
 import { useAct } from '@/lib/act';
 import { http } from '@/lib/api';
+import { useSetup } from '@/lib/data';
 import { monthName, today } from '@/lib/dates';
 import { finished, formatPlain, isNegative, isPositive } from '@/lib/money';
 import type { Account, Jamiya } from '@/lib/types';
+
+import { openingInstalment, recordsOpeningMonth } from './openingMonth';
 
 function JamiyaSheet({ jamiya, onClose }: { jamiya?: Jamiya; onClose: () => void }) {
   const { act, busy, errors } = useAct();
@@ -40,6 +43,13 @@ function JamiyaSheet({ jamiya, onClose }: { jamiya?: Jamiya; onClose: () => void
     isPositive(form.months) &&
     isPositive(form.my_turn) &&
     /^\d{4}-\d{2}$/.test(form.start);
+
+  const setup = useSetup().data;
+  // A jam'iya added later on is outside the opening month: its profit has been and gone.
+  const opening =
+    setup && (jamiya || !setup.done || setup.opening_date > today()) ? setup.opening_date : null;
+  const instalment = opening && openingInstalment(form.start, form.months, opening);
+  const recorded = !!opening && form.fed_by_profit && recordsOpeningMonth(opening);
 
   const save = async () => {
     const { start, ...rest } = form;
@@ -106,16 +116,23 @@ function JamiyaSheet({ jamiya, onClose }: { jamiya?: Jamiya; onClose: () => void
           </Field>
           {number('my_turn', ar.jamiya.turn)}
         </div>
-        {number('paid_before', ar.jamiya.paidBefore)}
-        <Check
-          label={ar.jamiya.receivedBefore}
-          checked={form.received_before}
-          onChange={(received_before) => set({ received_before })}
-        />
         <Check
           label={ar.jamiya.fed}
           checked={form.fed_by_profit}
           onChange={(fed_by_profit) => set({ fed_by_profit })}
+        />
+        <div className="space-y-1.5">
+          {number('paid_before', ar.jamiya.paidBefore)}
+          {opening && instalment && (
+            <p className="text-sm text-muted-foreground">
+              {(recorded ? ar.setup.monthRecorded : ar.jamiya.notRecorded)(monthName(opening))}
+            </p>
+          )}
+        </div>
+        <Check
+          label={ar.jamiya.receivedBefore}
+          checked={form.received_before}
+          onChange={(received_before) => set({ received_before })}
         />
         <Field id="jamiya-payout" label={ar.jamiya.payout} error={errors.payout?.[0]}>
           <AmountInput
@@ -129,6 +146,14 @@ function JamiyaSheet({ jamiya, onClose }: { jamiya?: Jamiya; onClose: () => void
             }
           />
         </Field>
+        {recorded && instalment && Number(form.paid_before) >= instalment && (
+          <p
+            role="alert"
+            className="rounded-lg border border-warning/40 bg-warning/10 p-3 font-semibold"
+          >
+            {ar.jamiya.countedTwice(monthName(opening), instalment - 1)}
+          </p>
+        )}
         <Button type="submit" size="lg" className="w-full" disabled={!ready || busy}>
           {ar.common.save}
         </Button>

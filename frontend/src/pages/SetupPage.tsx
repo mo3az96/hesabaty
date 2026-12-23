@@ -18,12 +18,13 @@ import { People } from '@/features/setup/People';
 import { Assets } from '@/features/wealth/AssetSection';
 import { GoldLots } from '@/features/wealth/GoldSection';
 import { Jamiyas } from '@/features/wealth/JamiyaSection';
+import { recordsOpeningMonth } from '@/features/wealth/openingMonth';
 import { WorthCard } from '@/features/wealth/WorthCard';
 import { ar } from '@/i18n/ar';
 import { useAct } from '@/lib/act';
 import { http } from '@/lib/api';
 import { useBootstrap, useSetup, useWealth } from '@/lib/data';
-import { dayName } from '@/lib/dates';
+import { dayName, monthName } from '@/lib/dates';
 import { useSummary } from '@/lib/summary';
 import type { Bootstrap, Month, Setup, Wealth } from '@/lib/types';
 
@@ -269,6 +270,16 @@ export function SetupStepPage() {
                 a.id,
                 a.kind === 'project' ? ar.setup.stake : ar.setup.profitDue,
               ]),
+            )}
+            hints={Object.fromEntries(
+              accounts
+                .filter((a) => a.kind === 'profit_due')
+                .map((a) => [
+                  a.id,
+                  (recordsOpeningMonth(setup.opening_date)
+                    ? ar.setup.monthRecorded
+                    : ar.setup.profitNotRecorded)(monthName(setup.opening_date)),
+                ]),
             )}
             withRate
             onSaved={next}

@@ -14,12 +14,14 @@ export function BalancesForm({
   accounts,
   setup,
   labels = {},
+  hints = {},
   withRate,
   onSaved,
 }: {
   accounts: Account[];
   setup: Setup;
   labels?: Record<number, string>;
+  hints?: Record<number, string>;
   /** The project step also needs the monthly profit rate. */
   withRate?: boolean;
   onSaved: () => void;
@@ -62,6 +64,7 @@ export function BalancesForm({
             value={values[a.id] ?? ''}
             onChange={(value) => setValues({ ...values, [a.id]: value })}
           />
+          {hints[a.id] && <p className="text-sm text-muted-foreground">{hints[a.id]}</p>}
         </Field>
       ))}
       {withRate && (

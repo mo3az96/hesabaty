@@ -149,6 +149,19 @@ it('waits with the profit until the setup is finished', function (): void {
     expect(balance('profit_due'))->toBe('1000.00');
 });
 
+/** The form warns about the second case. The rules themselves are what they always were. */
+it('records the opening month by itself only when the opening is on the 1st', function (string $opening, int $paidBefore, string $circle, string $due): void {
+    $this->travelTo('2027-01-02 08:00');
+    ($this->setup)(['opening_date' => $opening, 'profit_rate' => '1', 'balances' => [account('project')->id => '100000']])->assertNoContent();
+    ($this->jamiya)(['paid_before' => $paidBefore])->assertCreated();
+    ($this->setup)(['done' => true])->assertNoContent();
+    expect(balance(Account::where('kind', 'jamiya')->sole()))->toBe($circle)->and(balance('profit_due'))->toBe($due);
+})->with([
+    'on the 1st, paid up to the month before' => ['2027-01-01', 2, '3000.00', '0.00'],
+    'on the 1st, that month included' => ['2027-01-01', 3, '3000.00', '1000.00'],
+    'on the 2nd, that month included' => ['2027-01-02', 3, '3000.00', '0.00'],
+]);
+
 it('starts a jam\'iya already paid out as money still owed', function (): void {
     $this->travelTo('2027-01-01 08:00');
     ($this->jamiya)(['my_turn' => 1, 'received_before' => true])->assertCreated();

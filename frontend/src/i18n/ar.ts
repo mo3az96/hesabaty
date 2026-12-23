@@ -267,6 +267,9 @@ export const ar = {
     stake: 'نصيبك في المشروع',
     rate: 'نسبة الربح كل شهر %',
     profitDue: 'ربح مستحق لسه مستلمتوش',
+    monthRecorded: (month: string) => `متحسبش شهر ${month}، التطبيق هيسجله لوحده`,
+    profitNotRecorded: (month: string) =>
+      `ربح شهر ${month} مش هيتسجل لوحده. لو نزل ولسه مستلمتوش، احسبه هنا`,
     peopleHint: 'اللي ليك عنده، أو اللي عليك ليه',
   },
   prices: {
@@ -357,6 +360,9 @@ export const ar = {
     start: 'بدأت شهر',
     turn: 'دوري رقم كام؟',
     paidBefore: 'دفعت كام قسط لحد دلوقتي؟',
+    notRecorded: (month: string) => `قسط شهر ${month} مش هيتسجل لوحده. لو دفعته، احسبه`,
+    countedTwice: (month: string, before: number) =>
+      `انت حاسب شهر ${month} مع الأقساط المدفوعة، والتطبيق هيسجل ربح الشهر ده لوحده، فالربح هيتحسب مرتين. لو مش دافع مقدّم، اكتب ${before}.`,
     receivedBefore: 'قبضتها خلاص',
     payout: 'هتقبض كام؟',
     fed: 'ربح المشروع بيدفع القسط',
