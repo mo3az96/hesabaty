@@ -32,8 +32,14 @@ export function HomePage() {
   const [pocket, drawer] = [byKey('pocket'), byKey('drawer')];
   const houseWeek = byKey('house_week');
   const cash = accounts.filter((a) => ['wallet', 'savings', 'house'].includes(a.kind));
+  // Both are in the card above the others.
+  const carried = pocket && houseWeek ? [pocket, houseWeek] : [];
   const rest = cash.filter(
-    (a) => a !== pocket && a !== drawer && (a.kind === 'house' || !/^-?0*(\.0+)?$/.test(a.balance)),
+    (a) =>
+      a !== pocket &&
+      a !== drawer &&
+      !carried.includes(a) &&
+      (a.kind === 'house' || !/^-?0*(\.0+)?$/.test(a.balance)),
   );
   // "Took from the drawer" is always there; the user's other habits follow it.
   const others = habits
@@ -45,9 +51,24 @@ export function HomePage() {
   return (
     <div className="space-y-4">
       <Reminders reminders={reminders} />
-      {pocket && houseWeek && <WalletCard mine={pocket} house={houseWeek} />}
       <AccountPicker
-        groups={[{ accounts: [pocket, drawer, ...rest].filter((a): a is Account => !!a) }]}
+        card={
+          pocket && houseWeek
+            ? {
+                accounts: carried,
+                render: (selectedId, tap) => (
+                  <WalletCard mine={pocket} house={houseWeek} selectedId={selectedId} onTap={tap} />
+                ),
+              }
+            : undefined
+        }
+        groups={[
+          {
+            accounts: [...(carried.length ? [] : [pocket]), drawer, ...rest].filter(
+              (a): a is Account => !!a,
+            ),
+          },
+        ]}
       />
 
       <div className="flex gap-2">
