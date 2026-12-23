@@ -1,0 +1,170 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Ledger;
+
+use App\Models\Account;
+use App\Models\Operation;
+use App\Support\ArabicText;
+use Brick\Math\BigDecimal;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
+
+/** The only writer of operations, movements and effects. */
+final class Ledger
+{
+    public function __construct(private readonly OperationRules $rules, private readonly Balances $balances) {}
+
+    /** Sending the same UUID again returns what the first one saved, even if it was deleted since. */
+    public function record(OperationData $data, bool $acceptNegative = false): Operation
+    {
+        try {
+            return DB::transaction(function () use ($data, $acceptNegative): Operation {
+                $chart = Chart::locked();
+
+                return $this->find($data->uuid) ?? $this->write(new Operation(['uuid' => $data->uuid]), $data, $chart, $acceptNegative);
+            });
+        } catch (UniqueConstraintViolationException $e) {
+            return $this->find($data->uuid) ?? throw $e;
+        }
+    }
+
+    /**
+     * Several operations that make sense only together, such as a payday.
+     *
+     * @param  list<OperationData>  $all
+     * @return list<Operation>
+     */
+    public function recordTogether(array $all, bool $acceptNegative = false): array
+    {
+        return DB::transaction(fn (): array => array_map(fn (OperationData $data): Operation => $this->record($data, $acceptNegative), $all));
+    }
+
+    public function change(Operation $operation, OperationData $data, int $version, bool $acceptNegative = false): Operation
+    {
+        return DB::transaction(function () use ($operation, $data, $version, $acceptNegative): Operation {
+            $chart = Chart::locked();
+            $current = $this->current($operation, $version);
+            $this->clear($current);
+
+            return $this->write($current, $data->with(['uuid' => $current->uuid]), $chart, $acceptNegative);
+        });
+    }
+
+    public function delete(Operation $operation, int $version): void
+    {
+        DB::transaction(function () use ($operation, $version): void {
+            Chart::locked();
+            $current = $this->current($operation, $version);
+            $this->clear($current);
+            $current->increment('version');
+            $current->delete();
+        });
+    }
+
+    /** Undo of a delete: the rows are built again from what was entered. */
+    public function restore(Operation $operation): Operation
+    {
+        return DB::transaction(function () use ($operation): Operation {
+            $chart = Chart::locked();
+            $current = Operation::withTrashed()->findOrFail($operation->id);
+            if (! $current->trashed()) {
+                return $current;
+            }
+            $current->restore();
+
+            return $this->write($current, $this->entered($current), $chart, acceptNegative: true);
+        });
+    }
+
+    public function entered(Operation $operation): OperationData
+    {
+        return OperationData::from([
+            ...$operation->payload,
+            'uuid' => $operation->uuid, 'type' => $operation->type, 'date' => $operation->date->format('Y-m-d'),
+            'description' => $operation->description, 'note' => $operation->note,
+        ]);
+    }
+
+    private function find(string $uuid): ?Operation
+    {
+        return Operation::withTrashed()->where('uuid', $uuid)->first();
+    }
+
+    private function current(Operation $operation, int $version): Operation
+    {
+        $current = Operation::query()->findOrFail($operation->id);
+
+        return $current->version === $version ? $current : throw new StaleOperation;
+    }
+
+    /** Takes away everything the operation did. Gold that has since been sold cannot be taken back. */
+    private function clear(Operation $operation): void
+    {
+        if ($operation->goldLot()->whereHas('pieces.sales')->exists()) {
+            throw Chart::error('pieces', 'gold_already_sold');
+        }
+        $operation->movements()->delete();
+        $operation->effects()->delete();
+        $operation->goldSales()->delete();
+        $operation->goldLot()->delete();
+    }
+
+    private function write(Operation $operation, OperationData $data, Chart $chart, bool $acceptNegative): Operation
+    {
+        $draft = $this->rules->build($data, $chart, $this->balances);
+        if (! $acceptNegative) {
+            $this->warnIfNegative($draft, $chart);
+        }
+        $data = $data->with($draft->settled);
+
+        $operation->fill([
+            'type' => $draft->type,
+            'date' => $data->date,
+            'description' => $data->description,
+            'description_key' => $data->description === null ? null : ArabicText::key($data->description),
+            'category_id' => $draft->categoryId,
+            'person_id' => $data->person_id,
+            'note' => $data->note,
+            'payload' => $data->payload(),
+            'version' => $operation->exists ? $operation->version + 1 : 1,
+        ])->save();
+
+        $on = ['date' => $data->date];
+        foreach ($draft->movements as $accountId => $amount) {
+            if (! $amount->isZero()) {
+                $operation->movements()->create([...$on, 'account_id' => $accountId, 'amount' => $amount]);
+            }
+        }
+        $operation->effects()->createMany(array_map(fn (array $effect): array => [...$on, ...$effect], $draft->effects));
+        if ($draft->lot !== null) {
+            $operation->goldLot()->create([...$on, 'cost' => $draft->lot['cost'], 'storage_place' => $draft->lot['storage_place']])
+                ->pieces()->createMany($draft->lot['pieces']);
+        }
+        $operation->goldSales()->createMany(array_map(fn (array $sale): array => [...$on, ...$sale], $draft->goldSales));
+
+        return $operation;
+    }
+
+    private function warnIfNegative(Draft $draft, Chart $chart): void
+    {
+        $balances = $this->balances->all();
+        $warnings = [];
+        foreach ($draft->movements as $accountId => $amount) {
+            $account = $chart->account($accountId);
+            $after = ($balances[$accountId] ?? BigDecimal::zero())->plus($amount);
+            if ($account->kind->isCash() && $amount->isNegative() && $after->isNegative()) {
+                $warnings[] = $this->negative($account, $after);
+            }
+        }
+        if ($warnings !== []) {
+            throw new NegativeBalance($warnings);
+        }
+    }
+
+    private function negative(Account $account, BigDecimal $after): string
+    {
+        return __('ledger.will_be_negative', ['account' => $account->name, 'balance' => (string) $after]);
+    }
+}

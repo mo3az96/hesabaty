@@ -1,0 +1,9 @@
+/vendor
+/public/app
+/public/storage
+/storage/*.key
+/.phpunit.cache
+.phpunit.result.cache
+.env
+.env.*
+!.env.example

@@ -1,4 +1,15 @@
-node_modules
-dist
 .DS_Store
-*.local
+.env
+.env.*
+!.env.example
+vendor/
+node_modules/
+dist/
+*.log
+backups/
+backend/public/app/
+.local/
+# The owner's brief and notes about other projects are private.
+docs/*-prompt.md
+docs/*-sprint-plan.md
+docs/*.local.md
