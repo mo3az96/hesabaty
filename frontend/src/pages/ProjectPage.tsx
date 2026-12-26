@@ -13,6 +13,7 @@ import { Sheet } from '@/components/ui/sheet';
 import { WalletSelect } from '@/components/WalletSelect';
 import { WithData } from '@/components/WithData';
 import { Statement } from '@/features/operations/Statement';
+import { AddToProject } from '@/features/wealth/AddToProject';
 import { ProfitSplitCard } from '@/features/wealth/ProfitSplitCard';
 import { ar } from '@/i18n/ar';
 import { useAct } from '@/lib/act';
@@ -108,7 +109,7 @@ function DistributionSheet({ accounts, onClose }: { accounts: Account[]; onClose
 
 export function ProjectPage() {
   const wealth = useWealth();
-  const [sheet, setSheet] = useState<'rate' | 'distribution' | null>(null);
+  const [sheet, setSheet] = useState<'rate' | 'distribution' | 'add' | null>(null);
   if (wealth.isPending) return <Loading />;
   if (wealth.isLoadingError)
     return <Failed error={wealth.error} onRetry={() => void wealth.refetch()} />;
@@ -152,7 +153,9 @@ export function ProjectPage() {
                 </Button>
               </div>
               <div className="flex gap-2">
-                <ActionLink to={`/transfer?to=${project.id}`}>{ar.project.add}</ActionLink>
+                <Button variant="soft" className="min-w-0 flex-1" onClick={() => setSheet('add')}>
+                  {ar.project.add}
+                </Button>
                 <ActionLink to={`/transfer?from=${project.id}`}>{ar.project.withdraw}</ActionLink>
               </div>
               <Button variant="outline" className="w-full" onClick={() => setSheet('distribution')}>
@@ -200,6 +203,13 @@ export function ProjectPage() {
 
             <Statement accountId={project.id} />
             {sheet === 'rate' && <RateSheet rate={rate} onClose={() => setSheet(null)} />}
+            {sheet === 'add' && (
+              <AddToProject
+                projectId={project.id}
+                hasProfit={wealth.data.project.has_profit}
+                onClose={() => setSheet(null)}
+              />
+            )}
             {sheet === 'distribution' && (
               <DistributionSheet accounts={accounts} onClose={() => setSheet(null)} />
             )}

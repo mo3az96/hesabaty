@@ -264,6 +264,8 @@ export interface Wealth {
     this_year: string;
     next_profit: string;
     next_date: string;
+    /** Some month's profit is recorded already. */
+    has_profit: boolean;
     /** Where the next profit goes, in the order it is paid. */
     split: {
       lines: { kind: 'jamiya' | 'fixed'; id: number; name: string; needed: string; paid: string }[];

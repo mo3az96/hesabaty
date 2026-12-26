@@ -10,11 +10,13 @@ use App\Domain\Wealth\People;
 use App\Domain\Wealth\ProfitSplit;
 use App\Domain\Wealth\ProjectProfit;
 use App\Domain\Wealth\Stake;
+use App\Enums\OperationType;
 use App\Enums\PriceKind;
 use App\Http\Controllers\Controller;
 use App\Models\Asset;
 use App\Models\AssetValuation;
 use App\Models\Jamiya;
+use App\Models\Operation;
 use App\Models\Price;
 use Illuminate\Http\JsonResponse;
 
@@ -33,7 +35,7 @@ final class WealthController extends Controller
             'project' => [
                 'earning' => (string) $stake->earning($today), 'this_year' => (string) $profit->countedSince(today()->startOfYear()->format('Y-m-d')),
                 'rate' => ProjectProfit::rate()?->__toString(), 'next_profit' => (string) $nextProfit, 'next_date' => $next,
-                'split' => $split->toArray($next, $nextProfit),
+                'split' => $split->toArray($next, $nextProfit), 'has_profit' => Operation::query()->where('type', OperationType::Profit)->exists(),
                 'deposits' => array_map(fn (array $d): array => [...$d, 'amount' => (string) $d['amount']], $stake->deposits(max($today, $next))),
             ],
             'people' => $people->all(),

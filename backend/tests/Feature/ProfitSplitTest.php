@@ -183,3 +183,20 @@ it('lets only these items be paid from the profit due', function (): void {
     $this->postJson("/api/v1/operations/{$op->id}/restore")->assertOk();
     expect(balance('profit_due'))->toBe('650.00');
 });
+
+it('corrects what was in the project from the start without touching anything else', function (): void {
+    ($this->begin)('1');
+    ($this->setup)(['done' => true]);
+    transfer('pocket', 'project', '1000', ['date' => '2027-01-05']);
+    $this->travelTo('2027-01-10 08:00');
+    $others = fn (): array => [balance('pocket'), balance('drawer'), balance('savings'), balance('profit_due'), counted()];
+    $before = $others();
+    ($this->setup)(['balances' => [account('project')->id => '120000']]);
+
+    // It replaces the starting amount. The deposit stays on top of it.
+    expect(balance('project'))->toBe('121000.00')->and($others())->toBe($before)->and(Operation::where('type', 'opening')->count())->toBe(2)
+        ->and($this->getJson('/api/v1/wealth')->json('data.project.has_profit'))->toBeTrue();
+    // January's profit was recorded on the old amount and stays; February's uses the new one.
+    ($this->on)('2027-02-01');
+    expect(Operation::where('type', 'profit')->orderBy('date')->get()->map(fn (Operation $o): string => $o->payload['amount'])->all())->toBe(['1000.00', '1200.00']);
+});

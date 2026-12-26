@@ -74,6 +74,8 @@
 - Each account has at most one opening balance, all on the same day. The day is settled with the first balance saved; changing it in
   the setup moves them all.
 - Nothing is recorded for the project until the setup is finished, so that profit is never worked out on half the balances.
+- Money that was in the project before the app is entered by correcting its opening balance, from the project page or the setup. It
+  replaces the starting amount. Months whose profit is recorded keep it; only later profits use the new amount.
 - The opening stake earns from its own day; later deposits after two months. Withdrawals come out of the newest deposit first.
 - Profit is recorded for each 1st of the month since the opening, once. Missed months are made up; a deleted one stays deleted.
 - Opening on the 1st, the app records that month's profit and what it pays itself; opening later, it does not. The setup says
