@@ -31,6 +31,8 @@ class ListItemRequest extends FormRequest
             'is_me' => ['boolean'],
             'category_id' => ['nullable', 'integer', Rule::exists('categories', 'id')->where('direction', 'expense')],
             'person_id' => ['nullable', 'integer', 'exists:people,id'],
+            'fed_by_profit' => ['boolean'],
+            'last_month' => ['nullable', 'date_format:Y-m-d'],
             'account_id' => ['nullable', 'integer', Rule::exists('accounts', 'id')->whereIn('kind', ['wallet', 'savings'])],
         ];
     }

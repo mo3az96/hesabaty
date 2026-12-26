@@ -10,6 +10,7 @@ use App\Enums\OperationType as T;
 use App\Enums\Scope;
 use App\Models\Account;
 use App\Models\Category;
+use App\Models\FixedItem;
 use App\Models\Operation;
 use App\Models\ZakatRecord;
 use App\Support\Decimal;
@@ -47,7 +48,7 @@ final class OperationRules
     private function expense(OperationData $data, Chart $chart, ?int $categoryId): Draft
     {
         $account = $chart->account($data->account_id);
-        if (! $account->kind->isPersonalWallet() && $account->kind !== K::Person) {
+        if (! $account->kind->isPersonalWallet() && $account->kind !== K::Person && ! $this->isPaidByProfit($data, $account)) {
             throw Chart::error('account_id', 'wallet_or_person');
         }
         $draft = new Draft($data->type);
@@ -56,6 +57,14 @@ final class OperationRules
 
         return $draft->move($account, $amount->negated())
             ->count(Scope::Personal, Direction::Expense, $this->inEgp($amount, $account, $data, $chart, $draft), $categoryId, $data->person_id);
+    }
+
+    /** Only a fixed item marked so. One already recorded can still be corrected or brought back after the mark is taken off. */
+    private function isPaidByProfit(OperationData $data, Account $account): bool
+    {
+        return $account->kind === K::ProfitDue && $data->type === T::Expense && $data->fixed_item_id !== null
+            && (FixedItem::query()->whereKey($data->fixed_item_id)->where('fed_by_profit', true)->exists()
+                || Operation::withTrashed()->where('uuid', $data->uuid)->where('fixed_item_id', $data->fixed_item_id)->where('payload->account_id', $account->id)->exists());
     }
 
     private function zakat(OperationData $data, Chart $chart): Draft

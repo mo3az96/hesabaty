@@ -36,9 +36,6 @@ final class JamiyaController extends Controller
             $account->fill(['name' => trim($input['name'])])->save();
             unset($input['name']);
             $jamiya->fill([...$input, 'account_id' => $account->id, 'start_month' => Carbon::parse($input['start_month'])->startOfMonth()->format('Y-m-d')])->save();
-            if ($jamiya->fed_by_profit) {
-                Jamiya::query()->whereKeyNot($jamiya->id)->update(['fed_by_profit' => false]);
-            }
             $this->openings->set($account, $jamiya->opening());
         });
 

@@ -22,19 +22,30 @@ import { finished, formatPlain, isNegative, isPositive } from '@/lib/money';
 import type { Account, Jamiya } from '@/lib/types';
 
 import { openingInstalment, recordsOpeningMonth } from './openingMonth';
+import { payInstalment } from './payInstalment';
 
-function JamiyaSheet({ jamiya, onClose }: { jamiya?: Jamiya; onClose: () => void }) {
+/** `like`: a new share of the same circle. What differs between shares is left to fill in. */
+function JamiyaSheet({
+  jamiya,
+  like,
+  onClose,
+}: {
+  jamiya?: Jamiya;
+  like?: Jamiya;
+  onClose: () => void;
+}) {
   const { act, busy, errors } = useAct();
+  const same = jamiya ?? like;
   const [form, setForm] = useState({
     name: jamiya?.name ?? '',
     instalment: formatPlain(jamiya?.instalment),
-    months: String(jamiya?.months ?? ''),
-    start: (jamiya?.start_month ?? today()).slice(0, 7),
+    months: String(same?.months ?? ''),
+    start: (same?.start_month ?? today()).slice(0, 7),
     my_turn: String(jamiya?.my_turn ?? ''),
     payout: formatPlain(jamiya?.payout),
-    paid_before: String(jamiya?.paid_before ?? ''),
-    received_before: jamiya?.received_before ?? false,
-    fed_by_profit: jamiya?.fed_by_profit ?? false,
+    paid_before: String(same?.paid_before ?? ''),
+    received_before: same?.received_before ?? false,
+    fed_by_profit: same?.fed_by_profit ?? false,
   });
   const set = (changes: Partial<typeof form>) => setForm({ ...form, ...changes });
   const ready =
@@ -83,7 +94,7 @@ function JamiyaSheet({ jamiya, onClose }: { jamiya?: Jamiya; onClose: () => void
   );
 
   return (
-    <Sheet title={jamiya?.name ?? ar.jamiya.add} onClose={onClose}>
+    <Sheet title={jamiya?.name ?? (like ? ar.jamiya.addShare : ar.jamiya.add)} onClose={onClose}>
       <form
         className="space-y-4"
         onSubmit={(event) => {
@@ -164,6 +175,7 @@ function JamiyaSheet({ jamiya, onClose }: { jamiya?: Jamiya; onClose: () => void
 
 export function Jamiyas({ jamiyas, accounts }: { jamiyas: Jamiya[]; accounts: Account[] }) {
   const [editing, setEditing] = useState<Jamiya | 'new' | null>(null);
+  const [like, setLike] = useState<Jamiya | null>(null);
   const { act, busy } = useAct();
 
   return (
@@ -214,6 +226,12 @@ export function Jamiyas({ jamiyas, accounts }: { jamiyas: Jamiya[]; accounts: Ac
               >
                 {ar.jamiya.history}
               </Link>
+              {jamiya.months_left > 0 && (
+                <Button variant="ghost" className="ms-auto" onClick={() => setLike(jamiya)}>
+                  <Plus />
+                  {ar.jamiya.addShare}
+                </Button>
+              )}
               {jamiya.months_left === 0 && !/[1-9]/.test(balance) && (
                 <Button
                   variant="outline"
@@ -230,7 +248,9 @@ export function Jamiyas({ jamiyas, accounts }: { jamiyas: Jamiya[]; accounts: Ac
             {(isPositive(jamiya.remaining) || jamiya.payout_due) && (
               <div className="flex gap-2">
                 {isPositive(jamiya.remaining) && (
-                  <ActionLink to={`/transfer?to=${jamiya.account_id}`}>{ar.jamiya.pay}</ActionLink>
+                  <ActionLink to={payInstalment(accounts, jamiya.account_id, jamiya.remaining)}>
+                    {ar.jamiya.pay}
+                  </ActionLink>
                 )}
                 {jamiya.payout_due && (
                   <ActionLink to={`/transfer?from=${jamiya.account_id}`}>
@@ -252,6 +272,7 @@ export function Jamiyas({ jamiyas, accounts }: { jamiyas: Jamiya[]; accounts: Ac
           onClose={() => setEditing(null)}
         />
       )}
+      {like && <JamiyaSheet like={like} onClose={() => setLike(null)} />}
     </div>
   );
 }

@@ -51,7 +51,7 @@ export function HomePage() {
 
   return (
     <div className="space-y-4">
-      <Reminders reminders={reminders} />
+      <Reminders reminders={reminders} accounts={accounts} />
       <AccountPicker
         card={
           pocket && houseWeek

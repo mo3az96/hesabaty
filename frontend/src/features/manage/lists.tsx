@@ -1,6 +1,9 @@
+import { Check } from '@/components/Check';
 import { Field } from '@/components/Field';
+import { Input } from '@/components/ui/input';
 import { selectClass } from '@/components/ui/select';
 import { ar } from '@/i18n/ar';
+import { monthName } from '@/lib/dates';
 import type { Bootstrap, Contributor, FixedItem } from '@/lib/types';
 
 import { AmountList } from './AmountList';
@@ -60,8 +63,16 @@ export function FixedItemList({ data }: { data: Bootstrap }) {
       items={data.fixed_items}
       empty={ar.fixed.empty}
       amountLabel={ar.fixed.amount}
-      blank={{ category_id: null, person_id: null }}
-      hint={(i) => data.categories.find((c) => c.id === i.category_id)?.name}
+      blank={{ category_id: null, person_id: null, fed_by_profit: false, last_month: null }}
+      hint={(i) =>
+        [
+          data.categories.find((c) => c.id === i.category_id)?.name,
+          i.fed_by_profit && ar.fixed.fedShort,
+          i.last_month && `${ar.fixed.until} ${monthName(i.last_month)}`,
+        ]
+          .filter(Boolean)
+          .join('، ')
+      }
       extra={(item, set) => (
         <>
           {select(
@@ -79,6 +90,29 @@ export function FixedItemList({ data }: { data: Bootstrap }) {
               data.people.filter((p) => !p.archived),
               (person_id) => set({ person_id }),
             )}
+          <div>
+            <Check
+              label={ar.fixed.fed}
+              checked={item.fed_by_profit}
+              onChange={(fed_by_profit) => set({ fed_by_profit, last_month: null })}
+            />
+            {item.fed_by_profit && (
+              <p className="text-sm text-muted-foreground">{ar.fixed.fedHint}</p>
+            )}
+          </div>
+          {item.fed_by_profit && (
+            <Field id="item-last-month" label={ar.fixed.lastMonth}>
+              <Input
+                id="item-last-month"
+                type="month"
+                placeholder="2027-12"
+                defaultValue={item.last_month?.slice(0, 7)}
+                onChange={({ target: { value } }) =>
+                  set({ last_month: value ? `${value}-01` : null })
+                }
+              />
+            </Field>
+          )}
         </>
       )}
     />

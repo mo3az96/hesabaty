@@ -28,10 +28,11 @@ final readonly class JamiyaStatus
 
     public CarbonImmutable $lastMonth;
 
-    public function __construct(public Jamiya $jamiya, public string $on)
+    /** @param bool $paidSince count what was paid after that day as well */
+    public function __construct(public Jamiya $jamiya, public string $on, bool $paidSince = false)
     {
         $moves = Movement::query()->toBase()->join('operations', 'operations.id', '=', 'movements.operation_id')
-            ->where('movements.account_id', $jamiya->account_id)->where('movements.date', '<=', $on)->where('operations.type', '!=', OperationType::Opening->value)
+            ->where('movements.account_id', $jamiya->account_id)->when(! $paidSince, fn ($query) => $query->where('movements.date', '<=', $on))->where('operations.type', '!=', OperationType::Opening->value)
             ->selectRaw('COALESCE(SUM(GREATEST(movements.amount, 0)), 0) AS paid, COALESCE(SUM(LEAST(movements.amount, 0)), 0) AS received')->first();
 
         $start = CarbonImmutable::parse($jamiya->start_month)->startOfMonth();

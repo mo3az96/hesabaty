@@ -40,7 +40,7 @@ final class BootstrapController extends Controller
             ]),
             'fixed_items' => FixedItem::query()->orderBy('id')->get()->map(fn (FixedItem $i): array => [
                 'id' => $i->id, 'name' => $i->name, 'amount' => (string) $i->amount, 'category_id' => $i->category_id, 'person_id' => $i->person_id,
-                'account_id' => $i->account_id, 'archived' => $i->archived_at !== null,
+                'account_id' => $i->account_id, 'fed_by_profit' => $i->fed_by_profit, 'last_month' => $i->last_month?->format('Y-m-d'), 'archived' => $i->archived_at !== null,
             ]),
             'weekly_budget' => Weeks::budget()?->__toString(),
             'usd' => $usd ? ['value' => (string) $usd->value, 'at' => $usd->effective_at->toIso8601String()] : null,

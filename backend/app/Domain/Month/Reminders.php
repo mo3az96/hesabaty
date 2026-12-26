@@ -51,7 +51,7 @@ final class Reminders
             $list[] = ['kind' => 'shortfall', 'amount' => (string) $plan['missing']];
         }
         $today = today()->format('Y-m-d');
-        foreach (Jamiya::query()->with('account')->whereRelation('account', 'archived_at', null)->get() as $jamiya) {
+        foreach (Jamiya::query()->with('account')->whereRelation('account', 'archived_at', null)->orderBy('id')->get() as $jamiya) {
             $status = new JamiyaStatus($jamiya, $today);
             $about = ['name' => $jamiya->account->name, 'account_id' => (string) $jamiya->account_id];
             if ($status->remaining->isPositive()) {
@@ -101,13 +101,21 @@ final class Reminders
         return $list;
     }
 
-    /** @return Collection<int, FixedItem> this month's fixed items that are still unpaid */
+    /**
+     * This month's fixed items that are still unpaid. What the project's profit pays goes by the calendar month, as the profit does:
+     * the 1st may still belong to the month of the last payday.
+     *
+     * @return Collection<int, FixedItem>
+     */
     public function unpaid(Month $month): Collection
     {
         $last = $this->months->lastDay($month);
         $paid = Operation::query()->whereNotNull('fixed_item_id')->where('date', '>=', $month->start_date->format('Y-m-d'))
             ->when($last, fn ($query) => $query->where('date', '<=', $last))->pluck('fixed_item_id');
 
-        return FixedItem::query()->whereNull('archived_at')->whereNotIn('id', $paid)->orderBy('id')->get();
+        $today = today()->format('Y-m-d');
+
+        return FixedItem::query()->whereNull('archived_at')->orderBy('id')->get()
+            ->reject(fn (FixedItem $i): bool => $i->fed_by_profit ? $i->hasEndedBy($today) || $i->isPaidInMonthOf($today) : $paid->contains($i->id))->values();
     }
 }

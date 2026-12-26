@@ -6,13 +6,14 @@ namespace App\Domain\Wealth;
 
 use App\Domain\Ledger\Chart;
 use App\Domain\Ledger\Ledger;
+use App\Domain\Ledger\Openings;
 use App\Domain\Ledger\OperationData;
 use App\Enums\Direction;
 use App\Enums\OperationType;
 use App\Models\Account;
 use App\Models\Category;
 use App\Models\Effect;
-use App\Models\Jamiya;
+use App\Models\FixedItem;
 use App\Models\Operation;
 use App\Models\Setting;
 use App\Support\Decimal;
@@ -23,7 +24,7 @@ use Illuminate\Support\Facades\DB;
 use Ramsey\Uuid\Uuid;
 
 /**
- * On the 1st of every month: the project's profit, and out of it the instalment of the jam'iya it feeds.
+ * On the 1st of every month: the project's profit, and out of it the jam'iyas it feeds and the fixed items it pays.
  * Runs often and does nothing twice, so months missed while the server was down are made up later.
  */
 final class ProjectProfit
@@ -31,7 +32,7 @@ final class ProjectProfit
     /** Each month's operations have their own fixed UUID under this one. */
     private const NAMESPACE = '5f0c7b0e-6f0b-4c1f-9b53-1d2a5c1f7e11';
 
-    public function __construct(private readonly Ledger $ledger, private readonly Stake $stake) {}
+    public function __construct(private readonly Ledger $ledger, private readonly Stake $stake, private readonly ProfitSplit $split) {}
 
     public static function rate(): ?BigDecimal
     {
@@ -52,6 +53,14 @@ final class ProjectProfit
     {
         return Decimal::money((string) Effect::query()->toBase()->where('direction', Direction::Income->value)->where('date', '>=', $date)
             ->whereIn('category_id', Category::query()->where('system_key', Category::PROJECT_PROFIT)->select('id')->toBase())->selectRaw('COALESCE(SUM(amount), 0) AS total')->value('total'));
+    }
+
+    /** The 1st that is recorded next. While the setup is open that is the first one since the opening, even if it has passed. */
+    public static function next(): string
+    {
+        $from = Setting::read('setup_done', false) ? today()->addMonthNoOverflow()->startOfMonth() : CarbonImmutable::parse(Openings::date());
+
+        return ($from->day === 1 ? $from : $from->startOfMonth()->addMonth())->format('Y-m-d');
     }
 
     /** @return int how many months were recorded */
@@ -79,21 +88,21 @@ final class ProjectProfit
             $chart = Chart::locked();
             $uuid = fn (string $what): string => Uuid::uuid5(self::NAMESPACE, "$what:$day")->toString();
             $profit = $this->for($day);
-            // One the owner deleted stays deleted.
+            // What it paid was settled together with it, so a month is never split twice. One the owner deleted stays deleted.
             if (! $profit->isPositive() || Operation::withTrashed()->where('uuid', $uuid('profit'))->exists()) {
                 return false;
             }
             $this->ledger->record(OperationData::from(['uuid' => $uuid('profit'), 'type' => OperationType::Profit, 'date' => $day, 'amount' => $profit]));
 
-            $jamiya = Jamiya::query()->where('fed_by_profit', true)->whereRelation('account', 'archived_at', null)->first();
-            if ($jamiya !== null) {
-                $needed = (new JamiyaStatus($jamiya, $day))->remaining;
-                $feed = $needed->isLessThan($profit) ? $needed : $profit;
-                if ($feed->isPositive()) {
-                    $this->ledger->record(OperationData::from([
-                        'uuid' => $uuid('jamiya'), 'type' => OperationType::ProfitToJamiya, 'date' => $day, 'amount' => $feed,
-                        'account_id' => $chart->system(Account::PROFIT_DUE)->id, 'to_account_id' => $jamiya->account_id,
-                    ]));
+            $due = $chart->system(Account::PROFIT_DUE)->id;
+            foreach ($this->split->on($day, $profit) as ['of' => $of, 'paid' => $paid]) {
+                if ($paid->isPositive()) {
+                    $this->ledger->record(OperationData::from(['date' => $day, 'amount' => $paid, 'account_id' => $due, ...($of instanceof FixedItem ? [
+                        'uuid' => $uuid("fixed-{$of->id}"), 'type' => OperationType::Expense, 'fixed_item_id' => $of->id,
+                        'description' => $of->name, 'category_id' => $of->category_id, 'person_id' => $of->person_id,
+                    ] : [
+                        'uuid' => $uuid("jamiya-{$of->id}"), 'type' => OperationType::ProfitToJamiya, 'to_account_id' => $of->account_id,
+                    ])]));
                 }
             }
 

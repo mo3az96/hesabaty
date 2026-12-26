@@ -102,6 +102,9 @@ export interface FixedItem {
   amount: string;
   category_id: number | null;
   person_id: number | null;
+  /** Paid out of the project's profit on the 1st, up to and including the last month. */
+  fed_by_profit: boolean;
+  last_month: string | null;
   archived: boolean;
 }
 
@@ -261,6 +264,13 @@ export interface Wealth {
     this_year: string;
     next_profit: string;
     next_date: string;
+    /** Where the next profit goes, in the order it is paid. */
+    split: {
+      lines: { kind: 'jamiya' | 'fixed'; id: number; name: string; needed: string; paid: string }[];
+      left: string;
+      /** How much they add up to beyond the profit. */
+      over: string;
+    };
     deposits: { date: string; amount: string; earns_from: string }[];
   };
   people: PersonAccount[];

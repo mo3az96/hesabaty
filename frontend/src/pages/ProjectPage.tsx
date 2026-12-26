@@ -13,6 +13,7 @@ import { Sheet } from '@/components/ui/sheet';
 import { WalletSelect } from '@/components/WalletSelect';
 import { WithData } from '@/components/WithData';
 import { Statement } from '@/features/operations/Statement';
+import { ProfitSplitCard } from '@/features/wealth/ProfitSplitCard';
 import { ar } from '@/i18n/ar';
 import { useAct } from '@/lib/act';
 import { http } from '@/lib/api';
@@ -158,6 +159,8 @@ export function ProjectPage() {
                 {ar.project.distribute}
               </Button>
             </Card>
+
+            <ProfitSplitCard project={wealth.data.project} />
 
             {isPositive(due.balance) && (
               <Card className="space-y-3">

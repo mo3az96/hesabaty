@@ -342,6 +342,12 @@ export const ar = {
   },
   project: {
     nextProfit: 'الربح الجاي',
+    split: 'الربح الجاي هيروح فين',
+    splitLeft: 'هيفضل ربح مستحق',
+    partlyCovered: (amount: string) => `الربح هيدفع منها ${amount} بس`,
+    notCovered: 'الربح مش هيكفيها',
+    leftToMe: 'الربح مش هيكفيها، هتفضل في «لسه مدفوعتش»',
+    over: (amount: string) => `المطلوب أكتر من الربح بـ ${amount}`,
     title: 'المشروع',
     stake: 'نصيبك',
     earning: 'اللي بيكسب دلوقتي',
@@ -363,6 +369,7 @@ export const ar = {
   },
   jamiya: {
     add: 'ضيف جمعية',
+    addShare: 'ضيف سهم تاني',
     empty: 'لسه مفيش جمعيات',
     name: 'اسم الجمعية',
     instalment: 'القسط كل شهر',
@@ -474,6 +481,12 @@ export const ar = {
     empty: 'ضيف المصاريف اللي بتتكرر كل شهر',
     pay: 'ادفع',
     amount: 'المبلغ المعتاد',
+    fed: 'بيتدفع من ربح المشروع',
+    fedHint:
+      'هيتسجل مصروف لوحده أول كل شهر، بعد الجمعيات. لو الربح مش مكفيه كله، هيفضل في «لسه مدفوعتش» وتدفعه انت.',
+    fedShort: 'من ربح المشروع',
+    lastMonth: 'آخر شهر (لو ليه نهاية)',
+    until: 'لحد',
   },
   months: {
     title: 'الشهور',

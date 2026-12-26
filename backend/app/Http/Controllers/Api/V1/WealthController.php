@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Domain\Wealth\Gold;
 use App\Domain\Wealth\JamiyaStatus;
 use App\Domain\Wealth\People;
+use App\Domain\Wealth\ProfitSplit;
 use App\Domain\Wealth\ProjectProfit;
 use App\Domain\Wealth\Stake;
 use App\Enums\PriceKind;
@@ -20,21 +21,23 @@ use Illuminate\Http\JsonResponse;
 /** What I own beyond the wallets. */
 final class WealthController extends Controller
 {
-    public function __invoke(Gold $gold, Stake $stake, ProjectProfit $profit, People $people): JsonResponse
+    public function __invoke(Gold $gold, Stake $stake, ProjectProfit $profit, ProfitSplit $split, People $people): JsonResponse
     {
         $today = today()->format('Y-m-d');
-        $next = today()->addMonthNoOverflow()->startOfMonth()->format('Y-m-d');
+        $next = ProjectProfit::next();
+        $nextProfit = $profit->for($next);
         $price = Price::query()->where('kind', PriceKind::Gold24)->orderByDesc('effective_at')->orderByDesc('id')->first();
 
         return response()->json(['data' => [
             'gold' => [...$gold->all(), 'price' => $price ? ['value' => (string) $price->value, 'at' => $price->effective_at->toIso8601String()] : null],
             'project' => [
                 'earning' => (string) $stake->earning($today), 'this_year' => (string) $profit->countedSince(today()->startOfYear()->format('Y-m-d')),
-                'rate' => ProjectProfit::rate()?->__toString(), 'next_profit' => (string) $profit->for($next), 'next_date' => $next,
+                'rate' => ProjectProfit::rate()?->__toString(), 'next_profit' => (string) $nextProfit, 'next_date' => $next,
+                'split' => $split->toArray($next, $nextProfit),
                 'deposits' => array_map(fn (array $d): array => [...$d, 'amount' => (string) $d['amount']], $stake->deposits(max($today, $next))),
             ],
             'people' => $people->all(),
-            'jamiyas' => Jamiya::query()->with('account')->whereRelation('account', 'archived_at', null)->get()
+            'jamiyas' => Jamiya::query()->with('account')->whereRelation('account', 'archived_at', null)->orderBy('id')->get()
                 ->map(fn (Jamiya $j): array => (new JamiyaStatus($j, $today))->toArray()),
             'assets' => Asset::query()->whereNull('archived_at')->orderBy('id')->get()->map(function (Asset $asset): array {
                 $last = $asset->valuationOn();

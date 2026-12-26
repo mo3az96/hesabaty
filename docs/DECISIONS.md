@@ -76,9 +76,22 @@
 - Nothing is recorded for the project until the setup is finished, so that profit is never worked out on half the balances.
 - The opening stake earns from its own day; later deposits after two months. Withdrawals come out of the newest deposit first.
 - Profit is recorded for each 1st of the month since the opening, once. Missed months are made up; a deleted one stays deleted.
-- Opening on the 1st, the app records that month's profit and feeds the jam'iya itself; opening later, it does not. The setup says
+- Opening on the 1st, the app records that month's profit and what it pays itself; opening later, it does not. The setup says
   which, and warns when the instalments entered already include a month the app will record. It does not refuse: I may have paid ahead.
-- Profit pays only what is due and unpaid of the jam'iya's instalments. Any shortfall is shown as a reminder, never taken from a wallet.
+- Every share is a jam'iya of its own, and the profit may feed any number of them. It pays what is due and unpaid of each, in the
+  order they were entered, until that month's profit runs out. Any shortfall is a reminder for that share, never taken from a wallet.
+- After the shares come the fixed items marked as paid by the profit, in the same order: a personal expense out of "profit due", in full
+  or not at all. One that does not fit does not hold back a smaller one after it. What is not paid stays in the unpaid list, for me.
+- These items go by the calendar month, for "already paid", the unpaid list and the last month alike, because the profit does. By payday
+  months, a late payday would put two firsts in one month and the second would be skipped.
+- A month is split once, together with recording its profit. A share or an item added later waits for the next month. A month made up
+  late counts what I paid by hand since.
+- Only those items may be paid from "profit due"; the server refuses any other expense from it. One already recorded can still be
+  corrected after its mark is taken off.
+- The project page asks the same code that pays (`ProfitSplit`) where the next profit goes. While the setup is open, "next" is the first
+  month that finishing it will record.
+- "Another share" copies the months, the start, the instalments paid so far and both ticks. The name, instalment, turn and payout stay
+  empty.
 - A jam'iya's opening is the instalments paid, less the payout if it was already received; below zero it is a debt.
 - The jam'iya's payout is not income: it is a transfer out of its account.
 - Gold is valued at the 24k price by purity. A 21k shop price is converted when it is entered.

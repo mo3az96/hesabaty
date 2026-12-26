@@ -11,7 +11,7 @@ use Illuminate\Http\JsonResponse;
 
 final class FixedItemController extends Controller
 {
-    private const COLUMNS = ['name', 'amount', 'category_id', 'person_id', 'account_id'];
+    private const COLUMNS = ['name', 'amount', 'category_id', 'person_id', 'account_id', 'fed_by_profit', 'last_month'];
 
     public function store(ListItemRequest $request): JsonResponse
     {
