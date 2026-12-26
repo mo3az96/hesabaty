@@ -39,14 +39,14 @@ final class Habits
     }
 
     /**
-     * The pairs money moves between most, with the amounts used lately.
+     * The pairs I move money between most, with the amounts used lately. Not what the profit pays by itself every month.
      *
      * @return list<array{from: int, to: int, amounts: list<string>, as_loan: bool|null}>
      */
     public function transfers(): array
     {
         return array_values(Operation::query()
-            ->whereIn('type', array_filter(OperationType::cases(), fn (OperationType $t): bool => $t->isTransfer()))
+            ->whereIn('type', array_filter(OperationType::cases(), fn (OperationType $t): bool => $t->isTransfer() && $t !== OperationType::ProfitToJamiya))
             ->orderByDesc('id')->limit(200)->get()
             ->groupBy(fn (Operation $o): string => $o->payload['account_id'].'-'.$o->payload['to_account_id'])
             ->sortByDesc(fn (Collection $group): int => $group->count())

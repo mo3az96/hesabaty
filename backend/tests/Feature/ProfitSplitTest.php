@@ -47,7 +47,7 @@ it('pays three shares and a contribution that take the whole profit', function (
     ($this->setup)(['done' => true]);
 
     expect(array_map(balance(...), $shares))->toBe(['1000.00', '1500.00', '500.00'])->and(balance('profit_due'))->toBe('0.00')->and(balance('pocket'))->toBe('5000.00')
-        ->and(($this->due)())->toBe([])->and(($this->unpaid)())->toBe([])
+        ->and(($this->due)())->toBe([])->and(($this->unpaid)())->toBe([])->and($this->getJson('/api/v1/bootstrap')->json('data.transfers'))->toBe([])
         // Only the contribution is spending. The shares are savings.
         ->and(counted())->toBe(['income' => '4000.00', 'expense' => '1000.00']);
     $paid = Operation::where('fixed_item_id', $fund)->sole();
