@@ -29,24 +29,20 @@ it('slows down password guessing', function (): void {
 });
 
 it('keeps everything behind the login', function (): void {
-    $this->getJson('/api/v1/summary')->assertUnauthorized();
+    $this->getJson('/api/v1/notebook')->assertUnauthorized();
     $this->getJson('/api/v1/health')->assertOk()->assertExactJson(['status' => 'ok']);
 });
 
-it('ends other sessions when asked, and when the password changes', function (): void {
+it('ends other sessions when the password changes', function (): void {
     $elsewhere = fn () => DB::table('sessions')->insert(['id' => fake()->uuid(), 'user_id' => $this->owner->id, 'payload' => '', 'last_activity' => time()]);
     $this->actingAs($this->owner);
     $token = $this->owner->getRememberToken();
 
     $elsewhere();
-    $this->postJson('/api/v1/auth/logout-others')->assertNoContent();
-    expect(DB::table('sessions')->count())->toBe(0)->and($this->owner->fresh()->getRememberToken())->not->toBe($token);
-
-    $elsewhere();
     $new = ['password' => 'new-long-password', 'password_confirmation' => 'new-long-password'];
     $this->postJson('/api/v1/auth/change-password', ['current_password' => 'nope', ...$new])->assertUnprocessable()->assertJsonValidationErrors('current_password');
     $this->postJson('/api/v1/auth/change-password', ['current_password' => 'correct-horse', ...$new])->assertOk();
-    expect(DB::table('sessions')->count())->toBe(0)->and(Hash::check('new-long-password', $this->owner->fresh()->password))->toBeTrue();
+    expect(DB::table('sessions')->count())->toBe(0)->and($this->owner->fresh()->getRememberToken())->not->toBe($token)->and(Hash::check('new-long-password', $this->owner->fresh()->password))->toBeTrue();
 });
 
 it('creates one owner only, from the command line', function (): void {

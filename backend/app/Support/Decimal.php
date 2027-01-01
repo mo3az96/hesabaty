@@ -13,7 +13,7 @@ final class Decimal
 {
     public const MONEY = 2;
 
-    public const WEIGHT = 3;
+    public const QUANTITY = 3;
 
     public const RATE = 6;
 

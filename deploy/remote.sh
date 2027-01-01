@@ -57,8 +57,6 @@ if [ -n "$previous" ]; then
 fi
 echo "== Migrating"
 artisan migrate --force
-# Adds missing accounts and categories; leaves existing ones alone.
-artisan db:seed --force
 artisan optimize
 
 # cPanel makes a real folder at current/public with the subdomain: move it out of the way once.

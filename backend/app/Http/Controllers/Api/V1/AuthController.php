@@ -37,15 +37,6 @@ final class AuthController extends Controller
         return new SessionResource($user);
     }
 
-    public function logoutOthers(Request $request, SignOutOtherDevices $others): Response
-    {
-        /** @var User $user */
-        $user = $request->user();
-        $others->handle($user);
-
-        return response()->noContent();
-    }
-
     public function logout(Request $request): Response
     {
         Auth::guard('web')->logoutCurrentDevice();

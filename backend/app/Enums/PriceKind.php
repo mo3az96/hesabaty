@@ -6,7 +6,8 @@ namespace App\Enums;
 
 enum PriceKind: string
 {
-    case UsdEgp = 'usd_egp';
-    /** One gram of 24k in the local market, EGP. */
-    case Gold24 = 'gold_24k';
+    /** One dollar, EGP. */
+    case Dollar = 'dollar';
+    /** One gram of 24k, EGP. */
+    case Gold = 'gold';
 }

@@ -4,44 +4,30 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Domain\Ledger\Chart;
 use App\Http\Controllers\Controller;
 use App\Models\Person;
-use App\Support\ArabicText;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Validation\Rule;
 
-/** Who an expense was for. */
+/** The list itself comes with the notebook. */
 final class PersonController extends Controller
 {
     public function store(Request $request): JsonResponse
     {
-        $input = $request->validate(['name' => ['required', 'string', 'max:60']]);
-        $this->refuseTaken($input['name']);
-        $person = Person::query()->create($input);
+        $person = Person::query()->create($request->validate(['name' => ['required', 'string', 'max:60', 'unique:people']]));
 
-        return response()->json(['data' => ['id' => $person->id, 'name' => $person->name]], 201);
+        return response()->json(['data' => ['id' => $person->id]], 201);
     }
 
-    public function update(Request $request, Person $person): JsonResponse
+    public function update(Request $request, Person $person): Response
     {
-        $input = $request->validate(['name' => ['string', 'max:60', 'filled'], 'archived' => ['boolean']]);
-        if (isset($input['name'])) {
-            $this->refuseTaken($input['name'], $person->id);
-            $person->name = $input['name'];
-        }
-        if (isset($input['archived'])) {
-            $person->archived_at = $input['archived'] ? now() : null;
-        }
-        $person->save();
+        $person->update($request->validate([
+            'name' => ['sometimes', 'required', 'string', 'max:60', Rule::unique('people')->ignore($person)],
+            'archived' => ['boolean'],
+        ]));
 
-        return response()->json(['data' => ['id' => $person->id, 'name' => $person->name]]);
-    }
-
-    private function refuseTaken(string $name, ?int $except = null): void
-    {
-        if (Person::query()->where('name_key', ArabicText::key($name))->whereKeyNot($except ?? 0)->exists()) {
-            throw Chart::error('name', 'name_taken');
-        }
+        return response()->noContent();
     }
 }

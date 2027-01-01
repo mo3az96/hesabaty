@@ -11,25 +11,34 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
 /**
+ * The price now. There is no history.
+ *
  * @property PriceKind $kind
  * @property BigDecimal $value
  * @property string $source
- * @property Carbon $effective_at
+ * @property bool $fixed typed by me; stays until I go back to automatic
+ * @property Carbon $priced_at
  */
 class Price extends Model
 {
-    protected $fillable = ['kind', 'value', 'source', 'effective_at'];
+    protected $primaryKey = 'kind';
+
+    protected $keyType = 'string';
+
+    public $incrementing = false;
+
+    public $timestamps = false;
+
+    protected $fillable = ['kind', 'value', 'source', 'fixed', 'priced_at'];
 
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['kind' => PriceKind::class, 'value' => RateCast::class, 'effective_at' => 'datetime'];
+        return ['kind' => PriceKind::class, 'value' => RateCast::class, 'fixed' => 'boolean', 'priced_at' => 'datetime'];
     }
 
-    public static function latestOf(PriceKind $kind, ?string $on = null): ?BigDecimal
+    public static function of(PriceKind $kind): ?self
     {
-        return self::query()->where('kind', $kind)
-            ->when($on, fn ($query) => $query->where('effective_at', '<=', "$on 23:59:59"))
-            ->orderByDesc('effective_at')->orderByDesc('id')->first()?->value;
+        return self::query()->where('kind', $kind)->first();
     }
 }

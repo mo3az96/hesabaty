@@ -10,7 +10,7 @@ use App\Domain\Prices\Sources\GoldPriceDev;
 // Tried in this order until one answers.
 return [
     // Pounds for one dollar.
-    'usd' => [ExchangeRateApi::class, CurrencyApi::class],
+    'dollar' => [ExchangeRateApi::class, CurrencyApi::class],
     // Dollars for one ounce of pure gold.
     'gold' => [GoldApi::class, GoldPriceDev::class],
 ];

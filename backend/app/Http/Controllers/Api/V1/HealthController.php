@@ -15,7 +15,7 @@ final class HealthController extends Controller
     public function __invoke(): JsonResponse
     {
         try {
-            DB::table('accounts')->exists();
+            DB::table('lines')->exists();
         } catch (Throwable $e) {
             report($e);
 

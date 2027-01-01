@@ -6,7 +6,6 @@ namespace App\Support;
 
 use App\Models\Setting;
 use Illuminate\Database\Connection;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
@@ -17,7 +16,8 @@ class Backups
 {
     private const DOWNLOADED = 'backup_downloaded_at';
 
-    private const REMIND_AFTER_DAYS = 7;
+    /** Beside the folder that the clean-up looks at, so nothing in it is ever deleted. */
+    private const KEPT = 'kept';
 
     /** @return list<array{name: string, size: int, at: string}> newest first */
     public function all(): array
@@ -50,16 +50,23 @@ class Backups
         return Setting::read(self::DOWNLOADED);
     }
 
-    /** All copies here are lost if this server is. Counts from the end of the setup until there is a first download. */
-    public function downloadIsDue(): bool
+    /** Puts a copy of the newest backup aside for good, and returns its name. It must have been made within the hour. */
+    public function keepNewest(): string
     {
-        $setup = Setting::query()->find('setup_done');
-        if ($setup === null || ! $setup->value) {
-            return false;
+        $newest = $this->all()[0] ?? null;
+        if ($newest === null || now()->subHour()->isAfter($newest['at'])) {
+            throw new RuntimeException('There is no backup from the last hour. Nothing was changed.');
         }
-        $since = $this->lastDownload() ?? $setup->created_at;
+        $disk = Storage::disk('backups');
+        $kept = self::KEPT."/v5-full-{$newest['name']}";
+        if (! $disk->exists($kept)) {
+            $disk->copy(config('backup.backup.name').'/'.$newest['name'], $kept);
+        }
+        if ($disk->size($kept) !== $newest['size']) {
+            throw new RuntimeException("The copy of {$newest['name']} is not complete. Nothing was changed.");
+        }
 
-        return $since !== null && Carbon::parse($since)->setTimezone(config('app.timezone'))->startOfDay()->addDays(self::REMIND_AFTER_DAYS)->lessThanOrEqualTo(today());
+        return $kept;
     }
 
     public function make(): bool
@@ -105,6 +112,10 @@ class Backups
         $zip->close();
         if ($statement !== '' || ! str_contains(end($statements) ?: '', 'SQL_NOTES=@OLD_SQL_NOTES')) {
             throw new RuntimeException('The backup is cut short. Nothing was changed.');
+        }
+        // The next migration would empty it again.
+        if (! array_filter($statements, fn (string $one): bool => str_starts_with($one, 'CREATE TABLE `lines`'))) {
+            throw new RuntimeException('This backup is from the old app, and needs its code (git tag v5-full). Nothing was changed.');
         }
 
         $connection->getSchemaBuilder()->dropAllTables();

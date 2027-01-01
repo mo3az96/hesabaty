@@ -2,9 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Domain\Ledger\NegativeBalance;
-use App\Domain\Ledger\StaleOperation;
-use App\Domain\Month\SecondSalary;
+use App\Support\Stale;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -27,11 +25,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(fn (Request $request): bool => $request->is('api/*'));
 
-        // All are 409: `kind` tells which question to ask the user, or that their copy is outdated.
-        $exceptions->dontReport([NegativeBalance::class, SecondSalary::class, StaleOperation::class]);
-        $exceptions->render(fn (SecondSalary $e) => response()->json(['message' => $e->getMessage(), 'warnings' => $e->warnings, 'kind' => 'second_salary'], 409));
-        $exceptions->render(fn (NegativeBalance $e) => response()->json(['message' => $e->getMessage(), 'warnings' => $e->warnings, 'short' => $e->short, 'kind' => 'negative_balance'], 409));
-        $exceptions->render(fn (StaleOperation $e) => response()->json(['message' => __('ledger.stale'), 'kind' => 'stale'], 409));
+        $exceptions->dontReport(Stale::class);
+        $exceptions->render(fn (Stale $e) => response()->json(['message' => __('errors.stale')], 409));
 
         // Arabic messages for the framework's own errors.
         $exceptions->render(fn (AuthenticationException $e, Request $request) => response()->json(['message' => __('errors.unauthenticated')], 401));

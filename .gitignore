@@ -11,5 +11,6 @@ backend/public/app/
 .local/
 # The owner's brief and notes about other projects are private.
 docs/*-prompt.md
+docs/prototype.html
 docs/*-sprint-plan.md
 docs/*.local.md

@@ -39,7 +39,7 @@ class RestoreCommand extends Command
             config(['database.connections.restore' => [...config("database.connections.$default"), 'database' => $other]]);
             $connection = DB::connection('restore');
             $count = $backups->load($path, $connection);
-            $this->info("$name restored into $other ($count statements, {$connection->table('operations')->count()} operations). The real database was not touched.");
+            $this->info("$name restored into $other ($count statements, {$connection->table('lines')->count()} lines). The real database was not touched.");
 
             return self::SUCCESS;
         }

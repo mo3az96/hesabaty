@@ -12,5 +12,3 @@ pest()->extend(TestCase::class)->use(RefreshDatabase::class)->beforeEach(functio
     // No test talks to a real website.
     Http::preventStrayRequests();
 })->in('Feature');
-
-require_once __DIR__.'/Book.php';
