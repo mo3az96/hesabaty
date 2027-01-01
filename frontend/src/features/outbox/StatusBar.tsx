@@ -1,64 +1,65 @@
-import { ChevronLeft, CloudUpload, RefreshCw, TriangleAlert, WifiOff } from 'lucide-react';
-import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { RefreshCw, TriangleAlert, WifiOff } from 'lucide-react';
 
+import { Num } from '@/components/Num';
+import { Button } from '@/components/ui/button';
 import { ar } from '@/i18n/ar';
+import { dayName } from '@/lib/dates';
 import { useOnline } from '@/lib/offline/connection';
 import { useOutbox } from '@/lib/offline/outbox';
-import { waitingText } from '@/lib/offline/sync';
+import { discard, retry, sync } from '@/lib/offline/sync';
 import { useUpdateReady } from '@/lib/update';
-
-import { LastUpdate } from './LastUpdate';
 
 const row =
   'flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-1.5 text-start text-sm font-bold [&_svg]:size-5 [&_svg]:shrink-0';
-const focus = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
-function ToList({ tone, children }: { tone: string; children: ReactNode }) {
-  return (
-    <Link to="/outbox" className={`${row} ${tone} ${focus}`}>
-      {children}
-      <ChevronLeft className="ms-auto" />
-    </Link>
-  );
-}
-
-/** Speaks up only when something is not as usual: no connection, operations still on the phone, a new version. */
+/** Speaks up only when something is not as usual: no connection, a line that was refused, a new version. */
 export function StatusBar() {
   const online = useOnline();
-  const items = useOutbox();
+  const items = useOutbox().filter((item) => !item.undone);
   const update = useUpdateReady();
-  const review = items.filter((i) => i.state === 'review').length;
-  const waiting = items.length - review;
-  if (online && !items.length && !update) return null;
+  const refused = items.filter((item) => item.state === 'review');
+  const stuck = online && items.some((item) => item.state === 'waiting' && item.failures > 0);
+  if (online && !refused.length && !stuck && !update) return null;
 
   return (
     <div role="status" className="mb-3 space-y-2">
-      {!online && (
+      {(!online || stuck) && (
         <p className={`${row} bg-muted text-muted-foreground`}>
           <WifiOff />
-          <span>
-            {ar.outbox.offline}. <LastUpdate />
-          </span>
+          {online ? ar.outbox.stuck : ar.outbox.offline}
         </p>
       )}
-      {review > 0 && (
-        <ToList tone="bg-warning/10 text-warning">
-          <TriangleAlert />
-          {review} {ar.outbox.reviewCount}
-        </ToList>
-      )}
-      {waiting > 0 && (
-        <ToList tone="bg-accent text-accent-foreground">
-          <CloudUpload />
-          {waitingText(waiting)}
-        </ToList>
-      )}
+      {refused.map((item) => (
+        <div key={item.uuid} className="rounded-lg bg-warning/10 p-3 text-sm">
+          <p className="flex items-center gap-2 font-bold text-warning [&_svg]:size-5 [&_svg]:shrink-0">
+            <TriangleAlert />
+            {item.problem}
+          </p>
+          <p className="my-2 flex justify-between gap-3">
+            <span className="[overflow-wrap:anywhere]">
+              {item.line.description}، {dayName(item.line.date)}
+            </span>
+            <Num value={item.line.amount} signed />
+          </p>
+          <div className="flex gap-2">
+            <Button className="flex-1" onClick={() => void retry(item)}>
+              {ar.common.retry}
+            </Button>
+            <Button
+              variant="destructive"
+              className="flex-1"
+              onClick={() => void discard(item.uuid).then(() => sync())}
+            >
+              {ar.common.delete}
+            </Button>
+          </div>
+        </div>
+      ))}
       {update && (
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className={`${row} bg-accent text-accent-foreground ${focus}`}
+          className={`${row} bg-accent text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
         >
           <RefreshCw />
           {ar.outbox.update}

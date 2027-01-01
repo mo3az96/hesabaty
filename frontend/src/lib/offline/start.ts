@@ -3,11 +3,13 @@ import { toast } from 'sonner';
 
 import { ar } from '@/i18n/ar';
 import { http } from '@/lib/api';
-import { refresh } from '@/lib/data';
+import { arrived } from '@/lib/notebook';
+import { refresh } from '@/lib/refresh';
 import { sessionKey } from '@/lib/session';
 
 import { keep, restore } from './cache';
 import { isOnline, onConnection, setOnline } from './connection';
+import { forgetOldApp } from './db';
 import { loadOutbox } from './outbox';
 import { setReporter, sync } from './sync';
 
@@ -19,16 +21,19 @@ const atMost = (ms: number, work: Promise<unknown>) =>
 
 /** Runs before the first page is drawn. */
 export async function startOffline(client: QueryClient) {
+  forgetOldApp();
   await atMost(1500, Promise.all([restore(client), loadOutbox()]));
   // Shown from memory, but always asked again.
   void client.invalidateQueries({ queryKey: sessionKey });
   keep(client);
 
-  setReporter(({ sent, refused }) => {
-    void refresh(client);
-    if (sent) toast.success(`${ar.outbox.sent}: ${sent}`);
-    if (refused) toast.error(`${ar.outbox.reviewCount}: ${refused}`);
-  });
+  setReporter(
+    (line) => arrived(client, line),
+    ({ refused }) => {
+      void refresh(client);
+      if (refused) toast.error(ar.outbox.refused);
+    },
+  );
   onConnection((online) => {
     if (!online) return;
     void client.invalidateQueries();

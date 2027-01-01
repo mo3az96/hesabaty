@@ -56,7 +56,7 @@ export function Chip({
         'min-h-11 max-w-full rounded-full border px-4 py-1.5 text-start font-semibold',
         focus,
         selected
-          ? 'border-primary bg-primary text-primary-foreground'
+          ? 'border-primary bg-accent text-accent-foreground'
           : 'border-input bg-card hover:bg-accent',
       )}
     >

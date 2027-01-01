@@ -18,9 +18,20 @@ self.addEventListener('activate', (event) => {
     caches
       .keys()
       .then((names) => Promise.all(names.filter((n) => n !== VERSION).map((n) => caches.delete(n))))
-      .then(() => self.clients.claim()),
+      .then(() => self.clients.claim())
+      .then(oldPages)
+      // Not waited for: the page that loads waits for this worker.
+      .then((pages) => pages.forEach((page) => void page.navigate('/').catch(() => undefined))),
   );
 });
+
+/** The accounting app, if it is open, cannot talk to this server. Its database goes when the notebook first opens. */
+async function oldPages() {
+  const stored = (await indexedDB.databases?.()) ?? [];
+  return stored.some(({ name }) => name === 'hesabaty')
+    ? self.clients.matchAll({ type: 'window' })
+    : [];
+}
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;

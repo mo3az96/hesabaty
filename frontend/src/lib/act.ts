@@ -2,25 +2,22 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
-import { errorBody, errorMessage } from './api';
-import { refresh } from './data';
+import { errorMessage } from './api';
+import { refresh } from './refresh';
 
 /** Runs one save at a time, reloads what it changed, and shows what went wrong. */
 export function useAct() {
   const client = useQueryClient();
   const [busy, setBusy] = useState(false);
-  const [errors, setErrors] = useState<Record<string, string[]>>({});
 
-  /** True when it was saved. A null result means the user changed their mind. */
+  /** True when it was saved. */
   const act = async (work: () => Promise<unknown>): Promise<boolean> => {
     setBusy(true);
-    setErrors({});
     try {
-      if ((await work()) === null) return false;
+      await work();
       await refresh(client);
       return true;
     } catch (error) {
-      setErrors(errorBody(error).errors ?? {});
       toast.error(errorMessage(error));
       return false;
     } finally {
@@ -28,5 +25,5 @@ export function useAct() {
     }
   };
 
-  return { act, busy, errors };
+  return { act, busy };
 }

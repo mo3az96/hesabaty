@@ -1,5 +1,3 @@
-import { ar } from '@/i18n/ar';
-
 import { latinDigits } from './arabic';
 
 /** Amounts arrive as decimal strings and are only dressed up here, never turned into floats. */
@@ -11,11 +9,6 @@ export function formatAmount(value: string): string {
   const text = grouped + cents;
 
   return negative && text !== '0' ? `-${text}` : text;
-}
-
-/** A price or rate, to the piastre. Only for showing. */
-export function shortPrice(value: string): string {
-  return Number(value).toFixed(2);
 }
 
 /** Exact, in whole piastres. */
@@ -34,33 +27,21 @@ export function add(a: string, b: string): string {
   return subtract(a, b.startsWith('-') ? b.slice(1) : `-${b}`);
 }
 
-/** A round amount beside a chart. */
-export function compact(value: number): string {
-  const size = Math.abs(value);
-  const [unit, name] =
-    size >= 1e6
-      ? [1e6, ` ${ar.units.million}`]
-      : size >= 1e4
-        ? [1e3, ` ${ar.units.thousand}`]
-        : [1, ''];
-  const text = String(Number((size / unit).toFixed(2)));
-  return `${value < 0 ? '-' : ''}${unit === 1 ? formatAmount(text) : text}${name}`;
-}
+export const negated = (value: string) => subtract('0', value);
+
+export const sum = (values: string[]) => values.reduce(add, '0.00');
 
 export function isNegative(value: string): boolean {
   return value.startsWith('-') && /[1-9]/.test(value);
 }
 
 /** What was typed, reduced to a plain decimal: Arabic digits, separators and stray characters are dealt with. */
-export function cleanAmount(typed: string, places = 2, signed = false): string {
+export function cleanAmount(typed: string, places = 2): string {
   const text = latinDigits(typed).replace(/,/g, '');
-  const minus = signed && text.trimStart().startsWith('-') ? '-' : '';
   const [whole = '', ...rest] = text.replace(/[^\d.]/g, '').split('.');
   const digits = whole.replace(/^0+(?=\d)/, '').slice(0, 12);
 
-  return rest.length === 0
-    ? minus + digits
-    : `${minus}${digits || '0'}.${rest.join('').slice(0, places)}`;
+  return rest.length === 0 ? digits : `${digits || '0'}.${rest.join('').slice(0, places)}`;
 }
 
 /** Ready to send: no trailing dot. */

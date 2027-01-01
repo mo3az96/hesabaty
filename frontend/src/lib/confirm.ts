@@ -1,14 +1,10 @@
 import { useSyncExternalStore } from 'react';
 
-export type Answer = boolean | 'other';
-
 export interface Question {
   title: string;
   lines: string[];
   action: string;
-  /** Another way out, offered before the action. */
-  other?: string;
-  answer: (answer: Answer) => void;
+  answer: (answer: boolean) => void;
 }
 
 let current: Question | null = null;
@@ -20,7 +16,7 @@ function show(question: Question | null) {
 }
 
 /** Asks in a dialog (see ConfirmHost) and waits for the answer. */
-export function confirm(question: Omit<Question, 'answer'>): Promise<Answer> {
+export function confirm(question: Omit<Question, 'answer'>): Promise<boolean> {
   return new Promise((resolve) => {
     show({
       ...question,

@@ -1,5 +1,3 @@
-import type { LucideIcon } from 'lucide-react';
-
 import { Button } from '@/components/ui/button';
 import { ar } from '@/i18n/ar';
 import { errorMessage } from '@/lib/api';
@@ -22,15 +20,6 @@ export function Failed({ error, onRetry }: { error: unknown; onRetry: () => void
       <Button variant="soft" onClick={onRetry}>
         {ar.common.retry}
       </Button>
-    </div>
-  );
-}
-
-export function Empty({ icon: Icon, text }: { icon: LucideIcon; text: string }) {
-  return (
-    <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed p-10 text-center text-muted-foreground">
-      <Icon className="size-10" strokeWidth={1.5} />
-      <p>{text}</p>
     </div>
   );
 }

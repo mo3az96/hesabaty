@@ -1,24 +1,29 @@
 import { useSyncExternalStore } from 'react';
 
+import type { Line, NewLine } from '@/lib/types';
+
 import { change, read } from './db';
 
-/** An operation recorded on the phone that the server has not confirmed. */
+/** A line written on the phone that the server has not confirmed. */
 export interface Outgoing {
   uuid: string;
   /** Sent in this order. */
   order: number;
-  input: Record<string, unknown> & { type: string };
-  accept_negative: boolean;
-  /** Changed after a first attempt, which may have reached the server without us hearing about it. */
-  changed: boolean;
+  line: NewLine;
   /** `review`: the server refused it, and I decide what to do. */
   state: 'waiting' | 'review';
   problem?: string;
-  /** Only my consent is missing. */
-  negative?: boolean;
   /** Failures of the server itself. */
   failures: number;
+  /** An attempt went wrong without an answer, so the server may have it. */
+  unsure?: boolean;
+  /** Taken back while `unsure`: it is sent, then deleted there. */
+  undone?: boolean;
 }
+
+/** As lines of the notebook. */
+export const onPhone = (outbox: Outgoing[]): Line[] =>
+  outbox.filter((item) => !item.undone).map(({ line }) => ({ ...line, version: 1, waiting: true }));
 
 const none: Outgoing[] = [];
 let items = none;
@@ -49,21 +54,18 @@ export async function drop(uuid: string): Promise<void> {
   await changed();
 }
 
-export async function add(input: Outgoing['input'], uuid: string): Promise<Outgoing> {
+export async function add(line: NewLine): Promise<void> {
   const last = (await loadOutbox()).at(-1)?.order ?? 0;
   const item: Outgoing = {
-    uuid,
+    uuid: line.uuid,
     order: Math.max(last + 1, Date.now()),
-    input,
-    accept_negative: false,
-    changed: false,
+    line,
     state: 'waiting',
     failures: 0,
   };
   await put(item);
   // Asks the browser not to clear this under pressure. It may say no.
   void navigator.storage?.persist?.().catch(() => false);
-  return item;
 }
 
 export async function clearOutbox(): Promise<void> {

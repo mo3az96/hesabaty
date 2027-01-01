@@ -3,7 +3,7 @@ import { dehydrate, type DehydratedState, hydrate, type QueryClient } from '@tan
 import { change, read } from './db';
 
 /** Answers that are only good for the moment. */
-const NOT_KEPT = ['preview', 'operation', 'backups'];
+const NOT_KEPT = ['found', 'backups'];
 const OLDEST = 7 * 24 * 3600_000;
 
 interface Kept {

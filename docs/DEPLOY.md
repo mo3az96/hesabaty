@@ -58,13 +58,29 @@ PHP artisan app:restore <file>.zip                        # asks first, and back
 PHP artisan app:restore <file>.zip --database=<another>   # into another, empty database, to try a backup; it is overwritten
 ```
 
-## Clearing the trial data
-Deletes all operations and balances, after a backup and after asking. Keeps the login, wallets, categories, people's names,
-contributors, fixed items, budget and prices.
+## The old accounting app (v5-full)
+The release that brought the notebook emptied the database, except for the user. The backup from just before it is kept for good, outside
+the nightly clean-up, in `shared/storage/app/backups/kept/v5-full-<time>.zip`.
+
+It needs the code of the tag `v5-full`; the notebook refuses it. To look inside without touching the live database, on a Mac:
 ```bash
-cd ~/apps/hesabaty/current && PHP artisan app:clear-data
-PHP artisan app:clear-data --lists   # those lists too, but not wallets, categories and prices
+git worktree add ../hesabaty-v5 v5-full     # then install and configure its backend as its README says
+mkdir -p storage/app/backups/hesabaty       # in its backend folder; copy the zip there
+php artisan app:restore v5-full-<time>.zip --database=<an empty database>
 ```
+To bring the old app back for good (everything written in the notebook is lost, so download a backup of it first):
+1. Set `DEPLOY_ENABLED` to `false`. From a checkout of `v5-full`, run `deploy/deploy.sh`. It uploads the release and then stops at the
+   seeding step, because the old tables are not there yet. The notebook stays live.
+2. On the server:
+   ```bash
+   cd ~/apps/hesabaty
+   cp shared/storage/app/backups/kept/v5-full-<time>.zip shared/storage/app/backups/hesabaty/
+   cd releases/<the new one> && PHP artisan app:restore v5-full-<time>.zip && PHP artisan optimize
+   ln -sfn ~/apps/hesabaty/releases/<the new one> ~/apps/hesabaty/current
+   ```
+
+If the release that brought the notebook had failed its health check, the old code would have returned to an emptied database: run
+step 2 in the old release then.
 
 ## Notes
 After editing `shared/.env`, run `PHP artisan optimize` in `current`.

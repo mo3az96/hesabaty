@@ -1,13 +1,12 @@
 import { AxiosError } from 'axios';
 
-import { ar } from '@/i18n/ar';
-import { errorBody, errorMessage, http } from '@/lib/api';
-import type { Operation } from '@/lib/types';
+import { errorMessage, http } from '@/lib/api';
+import type { Line, NewLine } from '@/lib/types';
 
 import { drop, loadOutbox, type Outgoing, put } from './outbox';
 
-/** Shorter than usual: giving up is harmless here, the operation stays on the phone. */
-export const SEND_TIMEOUT = 10_000;
+/** Shorter than usual: giving up is harmless here, the line stays on the phone. */
+const SEND_TIMEOUT = 10_000;
 const FIRST_DELAY = 5_000;
 const LONGEST_DELAY = 300_000;
 /** A server error that keeps coming back must not hold up everything behind it. */
@@ -34,18 +33,14 @@ export function alone<T>(work: () => Promise<T>): Promise<T> {
   return next;
 }
 
-async function send({ input, uuid, accept_negative, changed }: Outgoing) {
-  const body = { ...input, uuid, accept_negative };
-  const { status, data } = await http.post<{ data: Operation }>('/operations', body, {
-    timeout: SEND_TIMEOUT,
-  });
-  // 200 and not 201: an earlier attempt had arrived after all, so what was changed since is an edit.
-  if (status === 200 && changed)
-    await http.put(
-      `/operations/${data.data.id}`,
-      { ...body, version: data.data.version },
-      { timeout: SEND_TIMEOUT },
-    );
+async function send({ line, undone }: Outgoing) {
+  const config = { timeout: SEND_TIMEOUT };
+  const { data } = await http.post<{ data: Line }>('/lines', line, config);
+  if (undone)
+    await http.delete(`/lines/${line.uuid}`, {
+      ...config,
+      params: { version: data.data.version },
+    });
 }
 
 export interface Report {
@@ -55,6 +50,7 @@ export interface Report {
   later: boolean;
 }
 
+/** Sends the first one. True when there may be another to send. */
 async function step(report: Report): Promise<boolean> {
   const item = (await loadOutbox()).find((i) => i.state === 'waiting');
   if (!item) return false;
@@ -65,23 +61,30 @@ async function step(report: Report): Promise<boolean> {
     const status = error instanceof AxiosError ? (error.response?.status ?? 0) : 0;
     // 503 is a release being installed.
     const failures = item.failures + (status >= 500 && status !== 503 ? 1 : 0);
+    const unsure = item.unsure || status === 0 || status >= 500;
     if (answer === 'refused' || failures >= MOST_FAILURES) {
-      const body = errorBody(error) as { kind?: string; warnings?: string[] };
+      // Taken back already. If the server has it after all, it is in the list there.
+      if (item.undone) {
+        await drop(item.uuid);
+        return true;
+      }
       await put({
         ...item,
         state: 'review',
         failures: 0,
-        problem: body.warnings?.join('، ') || errorMessage(error),
-        negative: body.kind === 'negative_balance',
+        unsure,
+        problem: errorMessage(error),
       });
       report.refused++;
       return true;
     }
-    if (failures !== item.failures) await put({ ...item, failures });
+    if (failures !== item.failures || unsure !== !!item.unsure)
+      await put({ ...item, failures, unsure });
     report.later = answer === 'later';
     return false;
   }
   // Only now that the server has it.
+  if (!item.undone) onSent(item.line);
   await drop(item.uuid);
   report.sent++;
   return true;
@@ -91,10 +94,12 @@ let running: Promise<Report> | null = null;
 let again = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let delay = FIRST_DELAY;
+let onSent: (line: NewLine) => void = () => {};
 let onReport: (report: Report) => void = () => {};
 
-export function setReporter(reporter: (report: Report) => void) {
-  onReport = reporter;
+export function setReporter(sent: typeof onSent, finished: typeof onReport) {
+  onSent = sent;
+  onReport = finished;
 }
 
 /** Sends what is waiting, in order. Called again while busy, it joins the run that is going on. */
@@ -118,28 +123,19 @@ export function sync(): Promise<Report> {
   return running;
 }
 
-/** What I decided about an operation in the list. It may have been sent a moment ago, hence `changed`. */
-export async function correct(item: Outgoing, changes: Partial<Outgoing>): Promise<void> {
-  await alone(() =>
-    put({
-      ...item,
-      ...changes,
-      state: 'waiting',
-      problem: undefined,
-      negative: undefined,
-      failures: 0,
-    }),
-  );
+/** Sends a refused line again. */
+export async function retry(item: Outgoing): Promise<void> {
+  await alone(() => put({ ...item, state: 'waiting', problem: undefined, failures: 0 }));
   void sync();
 }
 
-/** False when it had already gone out, so there is nothing left here to discard. */
+/** False when it had already gone out, so there is nothing left here to take back. */
 export function discard(uuid: string): Promise<boolean> {
   return alone(async () => {
-    if (!(await loadOutbox()).some((i) => i.uuid === uuid)) return false;
-    await drop(uuid);
+    const item = (await loadOutbox()).find((i) => i.uuid === uuid);
+    if (!item) return false;
+    if (item.unsure) await put({ ...item, undone: true, state: 'waiting', failures: 0 });
+    else await drop(uuid);
     return true;
   });
 }
-
-export const waitingText = (count: number) => `${count} ${ar.outbox.waitingCount}`;

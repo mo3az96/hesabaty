@@ -1,9 +1,11 @@
 import { ar } from '@/i18n/ar';
 
+const inEgypt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' });
+
 /** The day in Egypt, wherever the phone thinks it is. */
-export function today(): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
-}
+export const dayOf = (moment: number) => inEgypt.format(moment);
+
+export const today = () => dayOf(Date.now());
 
 export function addDays(date: string, days: number): string {
   const day = new Date(`${date}T12:00:00Z`);
@@ -24,7 +26,6 @@ const longWithYear = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
   timeZone: 'UTC',
 });
 
-/** The date itself, for plans and ranges. */
 export function fullDate(date: string): string {
   const day = new Date(`${date}T12:00:00Z`);
   return date.slice(0, 4) === today().slice(0, 4) ? long.format(day) : longWithYear.format(day);
@@ -38,24 +39,19 @@ export function dayName(date: string): string {
   return fullDate(date);
 }
 
-const time = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
-  hour: 'numeric',
-  minute: '2-digit',
-  timeZone: 'Africa/Cairo',
-});
-
-/** A moment of the past, with its day unless that is today. */
-export function momentName(at: number): string {
-  const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(at);
-  return date === today() ? time.format(at) : `${dayName(date)}، ${time.format(at)}`;
-}
-
 const monthOnly = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
   month: 'long',
   year: 'numeric',
   timeZone: 'UTC',
 });
 
-export function monthName(date: string): string {
-  return monthOnly.format(new Date(`${date}T12:00:00Z`));
+export function monthName(month: string): string {
+  return monthOnly.format(new Date(`${month}-01T12:00:00Z`));
+}
+
+export const monthOf = (date: string) => date.slice(0, 7);
+
+export function addMonths(month: string, count: number): string {
+  const [year = 0, number = 1] = month.split('-').map(Number);
+  return new Date(Date.UTC(year, number - 1 + count, 1)).toISOString().slice(0, 7);
 }
