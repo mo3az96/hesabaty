@@ -23,6 +23,8 @@ The test for every decision: recording an expense takes one line and one tap. Wh
 - A drawer line is a line like any other, marked. The drawer's own money is a holding, which I correct by hand.
 - "باقي من الشهر اللي فات" stands at the top of the list, where it is seen without scrolling to the 1st. Zero is not shown.
 - A person's total is net: income tagged with them takes away from it. Lines of the house or the drawer carry no person.
+- Touching a person's total shows only their lines of that month. The month's own totals stay as they are. A second touch, another month or
+  the other ledger shows everything again.
 - `بن 120` splits only when the amount box is empty, and only on a last word that is a proper amount: two decimals at most, not zero.
 - Suggestions come from the selected ledger, the latest 300 descriptions, matched after folding Arabic letters.
 - Lines are addressed by the UUID the phone made, so a line can be undone before the phone hears that it arrived.

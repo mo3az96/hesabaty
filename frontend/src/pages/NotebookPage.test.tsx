@@ -132,3 +132,19 @@ it('opens a line to edit every field where it is', () => {
   expect(screen.getByDisplayValue('900')).toBeInTheDocument();
   expect(screen.getByText('باقي من الشهر اللي فات')).toBeInTheDocument();
 });
+
+it("shows one person's lines after touching their total, and all again after a second touch", async () => {
+  fireEvent.click(screen.getByRole('button', { name: 'لـشخص' }));
+  type(text(), 'شيبسي 40');
+  fireEvent.click(screen.getByRole('button', { name: 'خارج' }));
+  const total = await screen.findByRole('button', { name: /^شخص: 40/ });
+
+  fireEvent.click(total);
+  expect(total).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('button', { name: /^شيبسي/ })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /^القبض/ })).toBeNull();
+  expect(screen.queryByText('باقي من الشهر اللي فات')).toBeNull();
+
+  fireEvent.click(total);
+  expect(screen.getByRole('button', { name: /^القبض/ })).toBeInTheDocument();
+});

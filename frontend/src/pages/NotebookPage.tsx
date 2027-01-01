@@ -112,7 +112,7 @@ export function NotebookPage() {
             </button>
           </div>
           {book ? (
-            <MonthPage key={month} book={book} ledger={ledger} />
+            <MonthPage key={`${month} ${ledger}`} book={book} ledger={ledger} />
           ) : error ? (
             <Failed error={error} onRetry={retry} />
           ) : (

@@ -56,6 +56,7 @@ export const ar = {
     spent: 'صرفت',
     cameFromDrawer: 'جه من الدرج',
     wentToDrawer: 'راح الدرج',
+    perPerson: 'حساب كل واحد',
     carried: 'باقي من الشهر اللي فات',
     empty: 'الصفحة فاضية. اكتب أول سطر فوق.',
     emptyMonth: 'مفيش سطور في الشهر ده.',
